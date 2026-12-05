@@ -10,20 +10,14 @@ viable.fashion, www.viable.fashion {
 	header @nextStatic Cache-Control "public, max-age=31536000, immutable"
 
 	# Only the public media buckets — never open-ended MinIO proxy.
+	# Do not force Cache-Control here: MinIO already sets long TTL on real
+	# objects, and forcing it on every response also cached empty 404s.
 	@mediaApi path /api/media/product-images/* /api/media/product-videos/* /api/media/site-media/*
 	handle @mediaApi {
 		uri strip_prefix /api/media
 		reverse_proxy 127.0.0.1:9000 {
 			header_up Host s3.viable.fashion
 		}
-		# Cache hits only — never stamp long TTL on MinIO 404 XML
-		# (that made missing width variants look permanently broken).
-		@mediaOk status 2xx
-		header @mediaOk Cache-Control "public, max-age=31536000, immutable"
-		header @mediaOk CDN-Cache-Control "public, max-age=31536000, immutable"
-		@mediaMissing status 404
-		header @mediaMissing Cache-Control "public, max-age=60"
-		header @mediaMissing CDN-Cache-Control "public, max-age=60"
 	}
 
 	handle {
