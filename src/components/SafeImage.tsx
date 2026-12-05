@@ -43,10 +43,9 @@ function withBrandFallbackClass(
 }
 
 /**
- * Renders an image and swaps to a local placeholder if the URL 404s / 402s /
- * otherwise fails — avoids the browser broken-image icon on cards and thumbs.
- * Width-variant misses fall back to the original object before the placeholder
- * (older uploads may not have `….w{N}.webp` siblings yet).
+ * Always paints a working master URL first (SSR + first paint), then upgrades
+ * to a width variant only after a silent probe succeeds. Missing variants never
+ * flash the browser’s broken-image icon while JS is still loading.
  */
 export function SafeImage({
   src,
@@ -58,20 +57,40 @@ export function SafeImage({
   className,
   ...rest
 }: SafeImageProps) {
-  const base = src || MEDIA_PLACEHOLDER
-  const preferred = withMediaWidth(base, maxWidth)
-  const [current, setCurrent] = useState(preferred)
+  const master = src || MEDIA_PLACEHOLDER
+  const variant = withMediaWidth(master, maxWidth)
+  const [current, setCurrent] = useState(master)
 
   useEffect(() => {
-    setCurrent(withMediaWidth(src || MEDIA_PLACEHOLDER, maxWidth))
+    const nextMaster = src || MEDIA_PLACEHOLDER
+    const nextVariant = withMediaWidth(nextMaster, maxWidth)
+    setCurrent(nextMaster)
+
+    if (nextVariant === nextMaster || nextMaster === MEDIA_PLACEHOLDER) {
+      return
+    }
+
+    let cancelled = false
+    const probe = new window.Image()
+    probe.onload = () => {
+      if (!cancelled) setCurrent(nextVariant)
+    }
+    probe.onerror = () => {
+      // Keep the master — do not touch the visible <img> with a 404 URL.
+    }
+    probe.src = nextVariant
+
+    return () => {
+      cancelled = true
+      probe.onload = null
+      probe.onerror = null
+    }
   }, [src, maxWidth])
 
   function handleError(event: SyntheticEvent<HTMLImageElement>) {
     onError?.(event)
-    const original = src || MEDIA_PLACEHOLDER
-    if (current !== original && original !== MEDIA_PLACEHOLDER) {
-      // Variant missing — try the master object next.
-      setCurrent(original)
+    if (current !== master && master !== MEDIA_PLACEHOLDER) {
+      setCurrent(master)
       return
     }
     if (current !== MEDIA_PLACEHOLDER) {

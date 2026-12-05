@@ -13,11 +13,16 @@ viable.fashion, www.viable.fashion {
 	@mediaApi path /api/media/product-images/* /api/media/product-videos/* /api/media/site-media/*
 	handle @mediaApi {
 		uri strip_prefix /api/media
-		@cachedObjects method GET HEAD
-		header @cachedObjects Cache-Control "public, max-age=31536000, immutable"
-		header @cachedObjects CDN-Cache-Control "public, max-age=31536000, immutable"
 		reverse_proxy 127.0.0.1:9000 {
 			header_up Host s3.viable.fashion
+			# Cache hits only — never stamp long TTL on MinIO 404 XML
+			# (that made missing width variants look permanently broken).
+			@ok status 2xx
+			header @ok Cache-Control "public, max-age=31536000, immutable"
+			header @ok CDN-Cache-Control "public, max-age=31536000, immutable"
+			@missing status 404
+			header @missing Cache-Control "public, max-age=60"
+			header @missing CDN-Cache-Control "public, max-age=60"
 		}
 	}
 
