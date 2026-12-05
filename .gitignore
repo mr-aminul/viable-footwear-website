@@ -35,3 +35,6 @@ certs/
 viable-bkash/
 # Local-only ops notes (IPs, SSH, provider tokens) — never push to GitHub
 docs/ops.local.md
+
+# Local optimization / scratch files
+tmp/
