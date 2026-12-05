@@ -35,10 +35,13 @@ const VOLUME_FADE_MS = 2000
 
 function HeroVideo({
   src,
+  poster,
   className,
   showSoundToggle,
 }: {
   src: string
+  /** Still frame shown instantly while the video downloads. */
+  poster?: string
   className: string
   showSoundToggle: boolean
 }) {
@@ -46,9 +49,14 @@ function HeroVideo({
   const videoRef = useRef<HTMLVideoElement>(null)
   const fadeFrameRef = useRef<number | null>(null)
   const [isMuted, setIsMuted] = useState(true)
-  const [shouldLoad, setShouldLoad] = useState(false)
+  // Hero is above the fold — start loading immediately so we don't wait on IO.
+  const [shouldLoad, setShouldLoad] = useState(true)
+  // Empty <video> paints black in many browsers and would hide the poster.
+  const [isPlaying, setIsPlaying] = useState(false)
 
   useEffect(() => {
+    // Safety net if this component is reused below the fold later.
+    if (shouldLoad) return
     const node = containerRef.current
     if (!node) return
 
@@ -68,7 +76,7 @@ function HeroVideo({
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [])
+  }, [shouldLoad])
 
   const cancelVolumeFade = useCallback(() => {
     if (fadeFrameRef.current !== null) {
@@ -131,11 +139,20 @@ function HeroVideo({
     const el = videoRef.current
     if (!el) return
 
+    setIsPlaying(false)
+
+    const markPlaying = () => setIsPlaying(true)
+    el.addEventListener('playing', markPlaying)
+    el.addEventListener('loadeddata', markPlaying)
+
     // Admin / preview: keep muted looping video only.
     if (!showSoundToggle) {
       el.muted = true
       void el.play().catch(() => {})
-      return
+      return () => {
+        el.removeEventListener('playing', markPlaying)
+        el.removeEventListener('loadeddata', markPlaying)
+      }
     }
 
     let cancelled = false
@@ -162,8 +179,16 @@ function HeroVideo({
     }
 
     void (async () => {
-      const playedWithSound = await tryPlayWithSound()
-      if (cancelled || playedWithSound) return
+      // Prefer muted autoplay first — most reliable for showing picture.
+      el.muted = true
+      el.volume = 0
+      try {
+        await el.play()
+        if (!cancelled) setIsPlaying(true)
+      } catch {
+        // Autoplay blocked; poster stays visible until a gesture.
+      }
+      if (cancelled) return
       attachUnlockListeners()
     })()
 
@@ -171,6 +196,8 @@ function HeroVideo({
       cancelled = true
       cancelVolumeFade()
       removeListeners?.()
+      el.removeEventListener('playing', markPlaying)
+      el.removeEventListener('loadeddata', markPlaying)
     }
   }, [cancelVolumeFade, src, showSoundToggle, shouldLoad, tryPlayWithSound])
 
@@ -193,17 +220,33 @@ function HeroVideo({
 
   return (
     <>
+      {/* No z-index on media — HomePage gradients/copy must stay above the video. */}
       <div ref={containerRef} className={className}>
+        {poster ? (
+          <SafeImage
+            src={poster}
+            alt=""
+            maxWidth={1600}
+            fetchPriority="high"
+            loading="eager"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover object-center"
+          />
+        ) : null}
         <video
           ref={videoRef}
           key={src}
-          className="h-full w-full object-cover object-center"
+          className={[
+            'absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-500',
+            isPlaying ? 'opacity-100' : 'opacity-0',
+          ].join(' ')}
           src={shouldLoad ? src : undefined}
+          poster={poster || undefined}
           autoPlay={shouldLoad}
           muted
           loop
           playsInline
-          preload="metadata"
+          preload="auto"
           aria-hidden
         />
       </div>
@@ -254,9 +297,12 @@ export function HeroMediaBackground({
 
   if (mode === 'video' && video) {
     const src = resolveSiteMediaUrl(video, '')
+    // Reuse hero.image as the instant still while the clip downloads.
+    const poster = image ? resolveSiteMediaUrl(image, '') : ''
     return (
       <HeroVideo
         src={src}
+        poster={poster || undefined}
         className={className}
         showSoundToggle={showSoundToggle}
       />

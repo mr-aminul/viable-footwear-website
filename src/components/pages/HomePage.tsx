@@ -68,12 +68,12 @@ export function HomePage({
               slides={hero.slides}
               slideIntervalMs={hero.slideIntervalMs}
             />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-navy-deep/92 via-navy-deep/58 to-navy-deep/20" />
-            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-navy-deep/75 via-transparent to-navy-deep/25" />
-            <div className="grain pointer-events-none absolute inset-0 opacity-[0.12] mix-blend-overlay" />
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-navy-deep/92 via-navy-deep/58 to-navy-deep/20" />
+            <div className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-navy-deep/75 via-transparent to-navy-deep/25" />
+            <div className="grain pointer-events-none absolute inset-0 z-[1] opacity-[0.12] mix-blend-overlay" />
           </div>
 
-          <div className="relative mx-auto flex min-h-[min(88svh,820px)] max-w-7xl flex-col justify-end px-4 pb-28 pt-28 md:justify-center md:px-6 md:pb-28 md:pt-20 lg:px-8">
+          <div className="relative z-[2] mx-auto flex min-h-[min(88svh,820px)] max-w-7xl flex-col justify-end px-4 pb-28 pt-28 md:justify-center md:px-6 md:pb-28 md:pt-20 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 28 }}
               animate={{ opacity: 1, y: 0 }}
@@ -119,7 +119,7 @@ export function HomePage({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7, duration: 0.5 }}
-            className="absolute bottom-6 left-4 z-10 flex flex-row flex-wrap items-center gap-x-5 gap-y-2 sm:bottom-8 sm:left-6 md:gap-x-7 md:left-8 lg:left-10"
+            className="absolute bottom-6 left-4 z-[2] flex flex-row flex-wrap items-center gap-x-5 gap-y-2 sm:bottom-8 sm:left-6 md:gap-x-7 md:left-8 lg:left-10"
           >
             {hero.usps.map((label, i) => {
               const Icon = heroUspIcons[i % heroUspIcons.length]
