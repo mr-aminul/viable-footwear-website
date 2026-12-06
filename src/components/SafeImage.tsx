@@ -43,9 +43,9 @@ function withBrandFallbackClass(
 }
 
 /**
- * Always paints a working master URL first (SSR + first paint), then upgrades
- * to a width variant only after a silent probe succeeds. Missing variants never
- * flash the browser’s broken-image icon while JS is still loading.
+ * Prefer pre-built width variants in HTML (fast cards/LCP). If a variant is
+ * missing, fall back to the master, then the soft placeholder — never leave
+ * the browser broken-image icon.
  */
 export function SafeImage({
   src,
@@ -58,33 +58,11 @@ export function SafeImage({
   ...rest
 }: SafeImageProps) {
   const master = src || MEDIA_PLACEHOLDER
-  const variant = withMediaWidth(master, maxWidth)
-  const [current, setCurrent] = useState(master)
+  const preferred = withMediaWidth(master, maxWidth)
+  const [current, setCurrent] = useState(preferred)
 
   useEffect(() => {
-    const nextMaster = src || MEDIA_PLACEHOLDER
-    const nextVariant = withMediaWidth(nextMaster, maxWidth)
-    setCurrent(nextMaster)
-
-    if (nextVariant === nextMaster || nextMaster === MEDIA_PLACEHOLDER) {
-      return
-    }
-
-    let cancelled = false
-    const probe = new window.Image()
-    probe.onload = () => {
-      if (!cancelled) setCurrent(nextVariant)
-    }
-    probe.onerror = () => {
-      // Keep the master — do not touch the visible <img> with a 404 URL.
-    }
-    probe.src = nextVariant
-
-    return () => {
-      cancelled = true
-      probe.onload = null
-      probe.onerror = null
-    }
+    setCurrent(withMediaWidth(src || MEDIA_PLACEHOLDER, maxWidth))
   }, [src, maxWidth])
 
   function handleError(event: SyntheticEvent<HTMLImageElement>) {
