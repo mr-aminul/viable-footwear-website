@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { ShopPage } from '@/components/pages/ShopPage'
+import { toStoreListingProducts } from '@/lib/catalog/listing-product'
 import {
   listStoreCategories,
   listStoreProducts,
@@ -25,7 +26,10 @@ export default async function Shop() {
         </div>
       }
     >
-      <ShopPage products={products} categories={categories} />
+      <ShopPage
+        products={toStoreListingProducts(products)}
+        categories={categories}
+      />
     </Suspense>
   )
 }

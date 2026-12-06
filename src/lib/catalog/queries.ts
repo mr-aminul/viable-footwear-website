@@ -291,6 +291,44 @@ export async function listStoreProducts(options?: {
 }
 
 /**
+ * Home sections only need the merchandised IDs — not the full catalog.
+ * Order follows `ids` (duplicates ignored).
+ */
+export async function listStoreProductsByIds(
+  ids: string[],
+): Promise<Product[]> {
+  if (!isDbConfigured()) return []
+
+  const orderedIds = [...new Set(ids.map((id) => id.trim()).filter(Boolean))]
+  if (orderedIds.length === 0) return []
+
+  const idsKey = orderedIds.join(',')
+
+  return unstable_cache(
+    async (): Promise<Product[]> => {
+      const db = createServiceClient()
+      const { data, error } = await db
+        .from('products')
+        .select('*')
+        .in('id', orderedIds)
+        .eq('active', true)
+
+      if (error || !data) return []
+      const byId = new Map(data.map((row) => [row.id, row]))
+      const ordered = orderedIds
+        .map((id) => byId.get(id))
+        .filter((row): row is ProductRow => Boolean(row))
+      return loadProductBundles(ordered, { client: db })
+    },
+    ['store-products-by-ids', idsKey],
+    {
+      revalidate: STORE_CACHE_REVALIDATE,
+      tags: [STORE_CATALOG_TAG],
+    },
+  )()
+}
+
+/**
  * Load one active product by slug, or null.
  * Request-deduped (metadata + page) and Data-Cache tagged per slug.
  */

@@ -89,15 +89,9 @@ PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
 EOF
 chmod 644 "$CRON_FILE"
 
-# Weekly wipe of Next image/data cache (Sunday 03:05), then restart covers it.
-CACHE_CRON="/etc/cron.d/viable-web-cache-wipe"
-cat >"$CACHE_CRON" <<EOF
-# Clear Next.js on-disk cache weekly to limit disk/memory creep.
-SHELL=/bin/bash
-PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
-5 3 * * 0 root /bin/rm -rf ${APP_DIR}/.next/cache && /bin/systemctl restart ${SERVICE_NAME}
-EOF
-chmod 644 "$CACHE_CRON"
+# Drop the old weekly `.next/cache` wipe — it forced cold pages every Sunday.
+# Nightly restart above is enough for memory; keep the warm Next cache.
+rm -f /etc/cron.d/viable-web-cache-wipe
 
 systemctl restart "$SERVICE_NAME"
 systemctl --no-pager --full status "$SERVICE_NAME" | head -20

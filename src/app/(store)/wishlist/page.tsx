@@ -1,4 +1,5 @@
 import { WishlistPage } from '@/components/pages/WishlistPage'
+import { toStoreListingProducts } from '@/lib/catalog/listing-product'
 import { listStoreProducts } from '@/lib/catalog/queries'
 
 export const metadata = {
@@ -7,6 +8,6 @@ export const metadata = {
 }
 
 export default async function Wishlist() {
-  const products = await listStoreProducts()
+  const products = toStoreListingProducts(await listStoreProducts())
   return <WishlistPage products={products} />
 }

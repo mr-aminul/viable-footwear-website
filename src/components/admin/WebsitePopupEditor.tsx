@@ -178,7 +178,7 @@ export function WebsitePopupEditor({
               accept="image"
               label={popup.image ? 'Replace image' : 'Upload image'}
               aspectClassName="aspect-[3/4]"
-              fallback="/images/promo-autumn.png"
+              fallback="/images/promo-autumn.webp"
               className={[
                 'rounded-2xl border border-cloud',
                 !popup.image ? 'border-dashed' : '',

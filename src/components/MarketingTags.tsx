@@ -9,13 +9,13 @@ export function MarketingTags({ config }: { config: PublicMarketingConfig }) {
     <>
       {config.gtm.enabled && gtmId ? (
         <>
-          <Script id="gtm-init" strategy="afterInteractive">{`
+          <Script id="gtm-init" strategy="lazyOnload">{`
             window.dataLayer = window.dataLayer || [];
             window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
           `}</Script>
           <Script
             id="gtm-script"
-            strategy="afterInteractive"
+            strategy="lazyOnload"
             src={`https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(gtmId)}`}
           />
           <noscript>
@@ -31,7 +31,7 @@ export function MarketingTags({ config }: { config: PublicMarketingConfig }) {
       ) : null}
 
       {config.meta.injectDirect && pixelId ? (
-        <Script id="meta-pixel" strategy="afterInteractive">{`
+        <Script id="meta-pixel" strategy="lazyOnload">{`
           !function(f,b,e,v,n,t,s)
           {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
           n.callMethod.apply(n,arguments):n.queue.push(arguments)};

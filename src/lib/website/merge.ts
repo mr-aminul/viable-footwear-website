@@ -15,6 +15,7 @@ import {
   DEFAULT_SITE_CONTENT,
 } from '@/lib/website/defaults'
 import { normalizeSiteHref } from '@/lib/website/marketing-popup'
+import { preferCompressedPromoImage } from '@/lib/website/promo-images'
 import type {
   AboutPageContent,
   AboutStatContent,
@@ -119,7 +120,7 @@ function asPromo(value: unknown, fallback: PromoCardContent): PromoCardContent {
     eyebrow: asString(row.eyebrow, fallback.eyebrow),
     title: asString(row.title, fallback.title),
     cta: asCta(row.cta, fallback.cta),
-    image: asString(row.image, fallback.image),
+    image: preferCompressedPromoImage(asString(row.image, fallback.image)),
     bgColor: asString(row.bgColor, fallback.bgColor),
   }
 }
@@ -163,7 +164,7 @@ function asSale(
     highlight: asString(row.highlight, fallback.highlight),
     bodyAfter: asString(row.bodyAfter, fallback.bodyAfter),
     cta: asCta(row.cta, fallback.cta),
-    image: asString(row.image, fallback.image),
+    image: preferCompressedPromoImage(asString(row.image, fallback.image)),
     bigText: asString(row.bigText, fallback.bigText),
   }
 }
