@@ -11,7 +11,6 @@ import { ToastHost } from '@/components/ToastHost'
 import { MarketingPopup } from '@/components/MarketingPopup'
 import { VisitorBeacon } from '@/components/VisitorBeacon'
 import { WhatsAppBubble } from '@/components/WhatsAppBubble'
-import { BrandBootSplash } from '@/components/BrandBootSplash'
 import type { SiteContent } from '@/lib/website/types'
 
 export function StoreProviders({
@@ -27,7 +26,6 @@ export function StoreProviders({
     <SiteSettingsProvider value={site}>
       <CartProvider>
         <OrdersProvider>
-          <BrandBootSplash />
           <Suspense fallback={null}>
             <Header announcement={announcement} />
           </Suspense>

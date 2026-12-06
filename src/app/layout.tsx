@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import localFont from 'next/font/local'
+import { BrandBootSplash } from '@/components/BrandBootSplash'
 import './globals.css'
 
 const inter = localFont({
@@ -48,7 +49,11 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`boot ${inter.variable} ${bricolage.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {/* Clears html.boot on every route (admin + store). */}
+        <BrandBootSplash />
+        {children}
+      </body>
     </html>
   )
 }
