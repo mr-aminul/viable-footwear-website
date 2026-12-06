@@ -141,64 +141,66 @@ export function HomePage({
       ) : null}
 
       {sections.categories ? (
-        <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16 lg:px-8 lg:py-20">
-          <div>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-              {content.categories.title}
-            </h2>
-            <p className="mt-2 text-[14px] text-mute md:text-[15px]">
-              {content.categories.subtitle}
-            </p>
-          </div>
+        <DeferWhenVisible minHeight={320} rootMargin="200px">
+          <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16 lg:px-8 lg:py-20">
+            <div>
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+                {content.categories.title}
+              </h2>
+              <p className="mt-2 text-[14px] text-mute md:text-[15px]">
+                {content.categories.subtitle}
+              </p>
+            </div>
 
-          <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
-            {categories.map((cat, i) => (
-              <motion.div
-                key={cat.id}
-                initial={{ opacity: 0, y: 16 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.04, duration: 0.4 }}
-              >
-                <Link
-                  href={`/shop?category=${cat.slug}`}
-                  className="group flex h-full flex-col overflow-hidden rounded-[1.15rem] bg-white text-center shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-6">
+              {categories.map((cat, i) => (
+                <motion.div
+                  key={cat.id}
+                  initial={{ opacity: 0, y: 16 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ delay: i * 0.04, duration: 0.4 }}
                 >
-                  <span className="flex aspect-square w-full items-center justify-center overflow-hidden bg-mist/40">
-                    <SafeImage
-                      src={cat.image}
-                      alt=""
-                      maxWidth={384}
-                      className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                      loading="lazy"
-                    />
-                  </span>
-                  <div className="flex flex-col items-center px-3 pb-3.5 pt-1">
-                    <h3 className="text-[14px] font-semibold tracking-tight text-ink">
-                      {cat.name}
-                    </h3>
-                    <p className="text-[12px] font-medium text-mute">
-                      {cat.count} {cat.count === 1 ? 'item' : 'items'}
-                    </p>
-                    <span className="mt-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-navy transition group-hover:bg-navy group-hover:text-white">
-                      <ArrowRight className="h-3.5 w-3.5" />
+                  <Link
+                    href={`/shop?category=${cat.slug}`}
+                    className="group flex h-full flex-col overflow-hidden rounded-[1.15rem] bg-white text-center shadow-card transition duration-300 hover:-translate-y-1 hover:shadow-lift"
+                  >
+                    <span className="flex aspect-square w-full items-center justify-center overflow-hidden bg-mist/40">
+                      <SafeImage
+                        src={cat.image}
+                        alt=""
+                        maxWidth={384}
+                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                        loading="lazy"
+                      />
                     </span>
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
+                    <div className="flex flex-col items-center px-3 pb-3.5 pt-1">
+                      <h3 className="text-[14px] font-semibold tracking-tight text-ink">
+                        {cat.name}
+                      </h3>
+                      <p className="text-[12px] font-medium text-mute">
+                        {cat.count} {cat.count === 1 ? 'item' : 'items'}
+                      </p>
+                      <span className="mt-2.5 flex h-8 w-8 items-center justify-center rounded-full bg-white/80 text-navy transition group-hover:bg-navy group-hover:text-white">
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
+                    </div>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
 
-          <div className="mt-8 flex justify-center">
-            <Link
-              href="/shop"
-              className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-deep"
-            >
-              View all
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </section>
+            <div className="mt-8 flex justify-center">
+              <Link
+                href="/shop"
+                className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-deep"
+              >
+                View all
+                <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          </section>
+        </DeferWhenVisible>
       ) : null}
 
       {sections.promoDual ? (

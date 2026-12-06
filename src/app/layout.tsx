@@ -50,6 +50,19 @@ export default function RootLayout({
       className={`boot ${inter.variable} ${bricolage.variable}`}
     >
       <body>
+        {/* Race bars start in CSS on first paint — no JS delay. */}
+        <div className="boot-racers" aria-hidden>
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
         {/* Clears html.boot on every route (admin + store). */}
         <BrandBootSplash />
         {children}

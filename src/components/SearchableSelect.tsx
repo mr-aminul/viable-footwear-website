@@ -40,6 +40,8 @@ interface SearchableSelectProps {
   compact?: boolean
   /** Render menu in a portal so overflow parents don't clip it. */
   portal?: boolean
+  /** Fired when the menu opens (e.g. to lazy-load options). */
+  onOpen?: () => void
   'aria-label'?: string
   ref?: Ref<SearchableSelectHandle | null>
 }
@@ -57,6 +59,7 @@ export function SearchableSelect({
   emptyMessage = 'No matches',
   compact = false,
   portal = false,
+  onOpen,
   'aria-label': ariaLabel,
   ref,
 }: SearchableSelectProps) {
@@ -152,11 +155,17 @@ export function SearchableSelect({
     triggerRef.current?.focus()
   }
 
+  const openMenu = () => {
+    if (disabled || open) return
+    setOpen(true)
+    onOpen?.()
+  }
+
   const onTriggerKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return
     if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
-      setOpen(true)
+      openMenu()
     }
   }
 
@@ -285,7 +294,9 @@ export function SearchableSelect({
         aria-expanded={open}
         aria-controls={listId}
         onClick={() => {
-          if (!disabled) setOpen((v) => !v)
+          if (disabled) return
+          if (open) setOpen(false)
+          else openMenu()
         }}
         onKeyDown={onTriggerKeyDown}
         className={[

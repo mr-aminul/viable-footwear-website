@@ -253,7 +253,8 @@ export function CheckoutPage() {
   const [cities, setCities] = useState<PathaoCity[]>([])
   const [zones, setZones] = useState<PathaoZone[]>([])
   const [areas, setAreas] = useState<PathaoArea[]>([])
-  const [citiesLoading, setCitiesLoading] = useState(true)
+  const [citiesLoading, setCitiesLoading] = useState(false)
+  const citiesFetchStarted = useRef(false)
   const [zonesLoading, setZonesLoading] = useState(false)
   const [areasLoading, setAreasLoading] = useState(false)
   const [shippingPrice, setShippingPrice] = useState<number | null>(null)
@@ -422,7 +423,10 @@ export function CheckoutPage() {
     }
   }, [hydrated, items.length, orderPlaced, router])
 
-  useEffect(() => {
+  const ensureCitiesLoaded = useCallback(() => {
+    if (citiesFetchStarted.current) return
+    citiesFetchStarted.current = true
+    setCitiesLoading(true)
     fetch('/api/pathao/cities', { cache: 'no-store' })
       .then((r) => r.json())
       .then((j) => {
@@ -431,6 +435,36 @@ export function CheckoutPage() {
       .catch(() => {})
       .finally(() => setCitiesLoading(false))
   }, [])
+
+  // Let checkout paint first; warm cities on idle (or sooner if a draft needs them).
+  useEffect(() => {
+    let draftCity = false
+    try {
+      draftCity = Boolean(readCheckoutDraft()?.formData.cityId)
+    } catch {
+      draftCity = false
+    }
+    if (draftCity) {
+      ensureCitiesLoaded()
+      return
+    }
+    const timeoutId = window.setTimeout(ensureCitiesLoaded, 1800)
+    let idleId: number | undefined
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(() => ensureCitiesLoaded(), {
+        timeout: 2500,
+      })
+    }
+    return () => {
+      window.clearTimeout(timeoutId)
+      if (
+        idleId != null &&
+        typeof window.cancelIdleCallback === 'function'
+      ) {
+        window.cancelIdleCallback(idleId)
+      }
+    }
+  }, [ensureCitiesLoaded])
 
   const loadZones = useCallback(
     (cityId: string, options?: { resetSelection?: boolean }) => {
@@ -1260,14 +1294,21 @@ export function CheckoutPage() {
                     fieldRefs.current.cityId = el
                   }}
                   value={formData.cityId}
-                  disabled={citiesLoading}
                   invalid={error?.field === 'cityId'}
-                  placeholder={citiesLoading ? 'Loading…' : 'Select city'}
+                  placeholder={
+                    citiesLoading && cities.length === 0
+                      ? 'Loading…'
+                      : 'Select city'
+                  }
                   searchPlaceholder="Search city…"
+                  emptyMessage={
+                    citiesLoading ? 'Loading cities…' : 'No matches'
+                  }
                   options={cities.map((c) => ({
                     value: String(c.city_id),
                     label: c.city_name,
                   }))}
+                  onOpen={ensureCitiesLoaded}
                   onChange={(next) => {
                     clearFieldError('cityId')
                     const city = cities.find((c) => String(c.city_id) === next)

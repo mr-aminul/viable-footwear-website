@@ -6,8 +6,7 @@ const MAX_BOOT_MS = 900
 const FADE_MS = 350
 
 /**
- * Clears the CSS `html.boot` cover quickly after first paint.
- * Does not wait for full window load (that kept the logo up for many seconds).
+ * Clears the CSS `html.boot` cover (logo + race bars) quickly after first paint.
  */
 export function BrandBootSplash() {
   const doneRef = useRef(false)
@@ -27,7 +26,8 @@ export function BrandBootSplash() {
       }, FADE_MS)
     }
 
-    startTimer = window.setTimeout(finish, 420)
+    // Short enough to feel fast; long enough for race bars to read once.
+    startTimer = window.setTimeout(finish, 550)
     capTimer = window.setTimeout(finish, MAX_BOOT_MS)
 
     return () => {

@@ -15,6 +15,8 @@ import { isPreorderOnlyListing } from '@/lib/orders/preorder'
 
 /** First grid rows mount immediately; the rest wait until near the viewport. */
 const EAGER_SHOP_CARDS = 8
+/** Only render this many cards at first; “Show more” reveals the next batch. */
+const SHOP_PAGE_SIZE = 24
 
 export function ShopPage({
   products,
@@ -32,6 +34,7 @@ export function ShopPage({
   const focusSearch = params.get('focus') === 'search'
   const [sort, setSort] = useState('featured')
   const [query, setQuery] = useState(queryParam)
+  const [visibleCount, setVisibleCount] = useState(SHOP_PAGE_SIZE)
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -42,6 +45,11 @@ export function ShopPage({
     if (!focusSearch) return
     searchRef.current?.focus()
   }, [focusSearch])
+
+  // New filter/sort/search → show the first batch again.
+  useEffect(() => {
+    setVisibleCount(SHOP_PAGE_SIZE)
+  }, [category, saleOnly, preorderOnly, sort, queryParam, products])
 
   const filtered = useMemo(() => {
     let list =
@@ -206,10 +214,13 @@ export function ShopPage({
         {filtered.length}{' '}
         {filtered.length === 1 ? 'style' : 'styles'}
         {query.trim() ? ` matching “${query.trim()}”` : ''}
+        {filtered.length > visibleCount
+          ? ` · showing ${visibleCount}`
+          : ''}
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-        {filtered.map((listing, i) => {
+        {filtered.slice(0, visibleCount).map((listing, i) => {
           const card = (
             <ProductCard
               product={listing.product}
@@ -231,6 +242,22 @@ export function ShopPage({
           )
         })}
       </div>
+
+      {filtered.length > visibleCount ? (
+        <div className="mt-10 flex justify-center">
+          <button
+            type="button"
+            onClick={() =>
+              setVisibleCount((n) =>
+                Math.min(n + SHOP_PAGE_SIZE, filtered.length),
+              )
+            }
+            className="rounded-full bg-navy px-6 py-3 text-[14px] font-semibold text-white transition hover:bg-navy-deep"
+          >
+            Show more styles
+          </button>
+        </div>
+      ) : null}
 
       {filtered.length === 0 && (
         <div className="rounded-2xl border border-dashed border-cloud bg-white px-6 py-16 text-center">
