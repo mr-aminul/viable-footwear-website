@@ -575,7 +575,7 @@ export function WebsiteHomeEditor({
                       onChange={(path) => setHero({ video: path })}
                       accept="video"
                       label="Upload looping video"
-                      fallback="/images/hero.png"
+                      fallback="/images/hero.webp"
                     />
                   </div>
                 ) : null}
@@ -706,7 +706,7 @@ export function WebsiteHomeEditor({
                               ...hero.slides,
                               {
                                 id: String(Date.now()),
-                                src: hero.image || '/images/hero.png',
+                                src: hero.image || '/images/hero.webp',
                                 alt: '',
                               },
                             ],

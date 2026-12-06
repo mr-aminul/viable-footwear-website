@@ -51,7 +51,7 @@ export function SiteMediaPicker({
   accept = 'image',
   label = 'Replace',
   aspectClassName = 'aspect-video',
-  fallback = '/images/hero.png',
+  fallback = '/images/hero.webp',
   className = '',
 }: SiteMediaPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null)

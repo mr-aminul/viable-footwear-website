@@ -35,10 +35,10 @@ export const DEFAULT_HOME_CONTENT: HomePageContent = {
   sections: { ...DEFAULT_HOME_SECTIONS },
   hero: {
     mediaMode: 'image',
-    image: '/images/hero.png',
+    image: '/images/hero.webp',
     video: '',
     slides: [
-      { id: '1', src: '/images/hero.png', alt: 'Viable footwear' },
+      { id: '1', src: '/images/hero.webp', alt: 'Viable footwear' },
     ],
     slideIntervalMs: DEFAULT_SLIDE_INTERVAL_MS,
     logoSrc: '/logo.png',
@@ -101,7 +101,7 @@ export const DEFAULT_HOME_CONTENT: HomePageContent = {
     title: 'Built for the way you actually walk',
     body: `No formal leather. No stiff dress shoes. Just soft foam, sculptural crocs, slides and street sneakers — curated for Bangladesh's most style-forward crowd. Trusted by ${BRAND.followers}+ on Facebook with a ${BRAND.recommend} recommend rate.`,
     cta: { label: 'Our story', href: '/about' },
-    image: '/images/hero.png',
+    image: '/images/hero.webp',
   },
   trust: [
     { title: '100% Authentic', text: 'Direct from Viable' },

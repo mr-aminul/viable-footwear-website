@@ -190,9 +190,12 @@ export function mergeHomeContent(raw: unknown): HomePageContent {
     sections: asHomeSections(root.sections),
     hero: {
       mediaMode: asMediaMode(hero.mediaMode, d.hero.mediaMode),
-      image: asString(hero.image, d.hero.image),
+      image: preferCompressedPromoImage(asString(hero.image, d.hero.image)),
       video: asString(hero.video, d.hero.video),
-      slides: asSlides(hero.slides, d.hero.slides),
+      slides: asSlides(hero.slides, d.hero.slides).map((slide) => ({
+        ...slide,
+        src: preferCompressedPromoImage(slide.src),
+      })),
       slideIntervalMs: Math.max(
         2000,
         asNumber(hero.slideIntervalMs, d.hero.slideIntervalMs || DEFAULT_SLIDE_INTERVAL_MS),
@@ -238,7 +241,9 @@ export function mergeHomeContent(raw: unknown): HomePageContent {
       title: asString(brandStrip.title, d.brandStrip.title),
       body: asString(brandStrip.body, d.brandStrip.body),
       cta: asCta(brandStrip.cta, d.brandStrip.cta),
-      image: asString(brandStrip.image, d.brandStrip.image),
+      image: preferCompressedPromoImage(
+        asString(brandStrip.image, d.brandStrip.image),
+      ),
     },
     trust: asTrust(root.trust, d.trust),
   }

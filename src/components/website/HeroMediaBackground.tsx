@@ -57,36 +57,25 @@ function HeroVideo({
   useEffect(() => {
     if (shouldLoad) return
     let cancelled = false
-    let idleId: number | undefined
     let timer: number | undefined
 
     const start = () => {
       if (!cancelled) setShouldLoad(true)
     }
 
-    const onLoad = () => start()
-    if (document.readyState === 'complete') {
-      timer = window.setTimeout(start, 400)
-    } else {
-      window.addEventListener('load', onLoad, { once: true })
-      // Cap wait so slow pages still get the clip soon.
-      timer = window.setTimeout(start, 1800)
-    }
-
-    if (typeof window.requestIdleCallback === 'function') {
-      idleId = window.requestIdleCallback(() => start(), { timeout: 1500 })
-    }
+    // Do not compete with LCP: wait for a real gesture, or a long idle cap.
+    const onGesture = () => start()
+    window.addEventListener('pointerdown', onGesture, { once: true })
+    window.addEventListener('keydown', onGesture, { once: true })
+    window.addEventListener('touchstart', onGesture, { once: true })
+    timer = window.setTimeout(start, 6000)
 
     return () => {
       cancelled = true
-      window.removeEventListener('load', onLoad)
+      window.removeEventListener('pointerdown', onGesture)
+      window.removeEventListener('keydown', onGesture)
+      window.removeEventListener('touchstart', onGesture)
       if (timer) window.clearTimeout(timer)
-      if (
-        idleId != null &&
-        typeof window.cancelIdleCallback === 'function'
-      ) {
-        window.cancelIdleCallback(idleId)
-      }
     }
   }, [shouldLoad])
 
