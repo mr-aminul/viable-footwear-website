@@ -12,10 +12,10 @@ type BrandLogoProps = {
 
 const LOGO_SRC = {
   // Cache-bust so browsers that cached a failed load pick up a fresh file.
-  dark: '/logo-dark.png?v=20261205',
-  light: '/logo.png?v=20261205',
-  darkFallback: '/brand/viable-logo-master.png?v=20261205',
-  lightFallback: '/images/logo.png?v=20261205',
+  dark: '/logo-dark.png?v=20261206',
+  light: '/logo.png?v=20261206',
+  darkFallback: '/brand/viable-logo-master.png?v=20261206',
+  lightFallback: '/images/logo.png?v=20261206',
 } as const
 
 /**

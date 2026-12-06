@@ -39,6 +39,31 @@
     scroll-behavior: smooth;
     /* Stop a slightly-too-wide child from creating sideways scroll on phones. */
     overflow-x: clip;
+    background: var(--color-paper);
+  }
+
+  /* First paint: navy + logo (CSS only — no React DOM remove). */
+  html.boot {
+    background: var(--color-navy-deep);
+  }
+
+  html.boot body {
+    background: var(--color-navy-deep);
+  }
+
+  html.boot::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 9998;
+    pointer-events: none;
+    background: var(--color-navy-deep) url('/logo.png?v=20261206') center / auto 40px no-repeat;
+    opacity: 1;
+    transition: opacity 0.35s ease;
+  }
+
+  html.boot.booted::before {
+    opacity: 0;
   }
 
   body {

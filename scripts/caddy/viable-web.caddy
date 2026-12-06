@@ -3,7 +3,13 @@
 #
 # /api/media/{bucket}/… is served by MinIO directly (not Next.js) so Facebook
 # ad traffic and home video Range requests cannot exhaust Node memory.
-viable.fashion, www.viable.fashion {
+
+# One hop: www → apex (avoids an extra redirect before HTML).
+www.viable.fashion {
+	redir https://viable.fashion{uri} permanent
+}
+
+viable.fashion {
 	encode gzip zstd
 
 	@nextStatic path /_next/static/*

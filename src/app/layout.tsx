@@ -46,7 +46,7 @@ export default function RootLayout({
     <html
       lang="en"
       data-scroll-behavior="smooth"
-      className={`${inter.variable} ${bricolage.variable}`}
+      className={`boot ${inter.variable} ${bricolage.variable}`}
     >
       <body>{children}</body>
     </html>

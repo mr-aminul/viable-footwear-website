@@ -238,7 +238,8 @@ function HeroVideo({
           <SafeImage
             src={poster}
             alt=""
-            maxWidth={1600}
+            // Mobile LCP: mid-size still is enough; full 1600 delayed the first paint.
+            maxWidth={1200}
             fetchPriority="high"
             loading="eager"
             decoding="async"
