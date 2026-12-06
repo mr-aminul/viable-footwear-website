@@ -48,31 +48,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       className={`${inter.variable} ${bricolage.variable}`}
     >
-      <body>
-        {/* Instant branded cover before JS — removed by BrandBootSplash. */}
-        <div
-          id="viable-boot"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 9999,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            background: '#0f2248',
-            pointerEvents: 'none',
-          }}
-        >
-          <img
-            src="/logo.png?v=20261206"
-            alt="Viable"
-            width={200}
-            height={52}
-            style={{ height: 40, width: 'auto' }}
-          />
-        </div>
-        {children}
-      </body>
+      <body>{children}</body>
     </html>
   )
 }

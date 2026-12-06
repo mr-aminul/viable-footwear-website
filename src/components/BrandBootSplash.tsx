@@ -6,8 +6,8 @@ const HIDE_AFTER_MS = 2200
 const FADE_MS = 420
 
 /**
- * Covers the white flash on first paint with a short Viable logo moment,
- * then fades out once the page is usable (or after a short cap).
+ * Short Viable logo cover after JS boots. Does not touch SSR DOM nodes
+ * (removing React-owned nodes caused insertBefore/removeChild crashes).
  */
 export function BrandBootSplash() {
   const [visible, setVisible] = useState(true)
@@ -15,9 +15,6 @@ export function BrandBootSplash() {
   const startedRef = useRef(false)
 
   useEffect(() => {
-    const boot = document.getElementById('viable-boot')
-    if (boot) boot.remove()
-
     let fadeTimer: number | undefined
     let hideTimer: number | undefined
     let readyTimer: number | undefined

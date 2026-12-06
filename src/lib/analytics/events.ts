@@ -20,10 +20,23 @@ function pushDataLayer(payload: Record<string, unknown>) {
   window.dataLayer.push(payload)
 }
 
+function metaMoney(value: number): number {
+  const n = Number(value)
+  if (!Number.isFinite(n) || n < 0) return 0
+  // Meta expects a plain number (not a formatted currency string).
+  return Math.round(n * 100) / 100
+}
+
 function trackMeta(event: string, params?: Record<string, unknown>) {
   if (typeof window === 'undefined' || typeof window.fbq !== 'function') return
-  if (params) window.fbq('track', event, params)
-  else window.fbq('track', event)
+  if (!params) {
+    window.fbq('track', event)
+    return
+  }
+  const next = { ...params }
+  if ('value' in next) next.value = metaMoney(Number(next.value))
+  if ('currency' in next) next.currency = 'BDT'
+  window.fbq('track', event, next)
 }
 
 export function trackViewItem(item: AnalyticsItem) {
