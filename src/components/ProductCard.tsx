@@ -389,14 +389,7 @@ function ColorSwatchRow({
                 interactive ? 'cursor-pointer' : 'pointer-events-none',
               ].join(' ')}
             >
-              {/* Prefer solid color dots on the grid — photo thumbs multiply
-                  requests across every colorway tile and slow cold loads. */}
-              {colorway.colorHex ? (
-                <span
-                  className="absolute inset-0"
-                  style={{ backgroundColor: colorway.colorHex }}
-                />
-              ) : colorway.imageUrl && !selected ? (
+              {colorway.imageUrl ? (
                 <SafeImage
                   src={colorway.imageUrl}
                   alt=""
@@ -404,6 +397,11 @@ function ColorSwatchRow({
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover"
                   draggable={false}
+                />
+              ) : colorway.colorHex ? (
+                <span
+                  className="absolute inset-0"
+                  style={{ backgroundColor: colorway.colorHex }}
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-mist text-[7px] font-semibold uppercase text-mute">
