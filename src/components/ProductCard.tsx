@@ -208,7 +208,7 @@ function ProductCardView({
             ? ''
             : 'transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]',
         ].join(' ')}
-        loading="lazy"
+        loading={index < 4 ? 'eager' : 'lazy'}
       />
     </div>
   )
@@ -389,7 +389,14 @@ function ColorSwatchRow({
                 interactive ? 'cursor-pointer' : 'pointer-events-none',
               ].join(' ')}
             >
-              {colorway.imageUrl ? (
+              {/* Prefer solid color dots on the grid — photo thumbs multiply
+                  requests across every colorway tile and slow cold loads. */}
+              {colorway.colorHex ? (
+                <span
+                  className="absolute inset-0"
+                  style={{ backgroundColor: colorway.colorHex }}
+                />
+              ) : colorway.imageUrl && !selected ? (
                 <SafeImage
                   src={colorway.imageUrl}
                   alt=""
@@ -397,11 +404,6 @@ function ColorSwatchRow({
                   loading="lazy"
                   className="absolute inset-0 h-full w-full object-cover"
                   draggable={false}
-                />
-              ) : colorway.colorHex ? (
-                <span
-                  className="absolute inset-0"
-                  style={{ backgroundColor: colorway.colorHex }}
                 />
               ) : (
                 <span className="flex h-full w-full items-center justify-center bg-mist text-[7px] font-semibold uppercase text-mute">

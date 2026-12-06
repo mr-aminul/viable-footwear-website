@@ -9,8 +9,12 @@ import {
   productColorways,
 } from '@/lib/catalog/product-colorways'
 import { ProductCard } from '@/components/ProductCard'
+import { DeferWhenVisible } from '@/components/DeferWhenVisible'
 import { trackSearch } from '@/lib/analytics/events'
 import { isPreorderOnlyListing } from '@/lib/orders/preorder'
+
+/** First grid rows mount immediately; the rest wait until near the viewport. */
+const EAGER_SHOP_CARDS = 8
 
 export function ShopPage({
   products,
@@ -205,14 +209,27 @@ export function ShopPage({
       </p>
 
       <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-        {filtered.map((listing, i) => (
-          <ProductCard
-            key={listing.listingKey}
-            product={listing.product}
-            colorwayKey={listing.colorwayKey}
-            index={i}
-          />
-        ))}
+        {filtered.map((listing, i) => {
+          const card = (
+            <ProductCard
+              product={listing.product}
+              colorwayKey={listing.colorwayKey}
+              index={i}
+            />
+          )
+          if (i < EAGER_SHOP_CARDS) {
+            return <div key={listing.listingKey}>{card}</div>
+          }
+          return (
+            <DeferWhenVisible
+              key={listing.listingKey}
+              minHeight={420}
+              rootMargin="400px"
+            >
+              {card}
+            </DeferWhenVisible>
+          )
+        })}
       </div>
 
       {filtered.length === 0 && (
