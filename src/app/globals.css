@@ -51,14 +51,13 @@
     background: var(--color-navy-deep);
   }
 
-  /* Early navy cover only — animated stage lives in BrandBootSplash. */
   html.boot::before {
     content: '';
     position: fixed;
     inset: 0;
     z-index: 9998;
     pointer-events: none;
-    background: var(--color-navy-deep);
+    background: var(--color-navy-deep) url('/logo.png?v=20261206') center / auto 40px no-repeat;
     opacity: 1;
     transition: opacity 0.35s ease;
   }
