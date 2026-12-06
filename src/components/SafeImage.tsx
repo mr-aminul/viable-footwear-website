@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   type ImgHTMLAttributes,
   type SyntheticEvent,
@@ -42,6 +43,10 @@ function withBrandFallbackClass(
   return [base, 'object-contain p-[34%]'].filter(Boolean).join(' ')
 }
 
+function stripQuery(url: string): string {
+  return url.split('?')[0] ?? url
+}
+
 /**
  * Prefer pre-built width variants in HTML (fast cards/LCP). If a variant is
  * missing, fall back to the master, then the soft placeholder — never leave
@@ -60,20 +65,38 @@ export function SafeImage({
   const master = src || MEDIA_PLACEHOLDER
   const preferred = withMediaWidth(master, maxWidth)
   const [current, setCurrent] = useState(preferred)
+  const imgRef = useRef<HTMLImageElement>(null)
 
   useEffect(() => {
     setCurrent(withMediaWidth(src || MEDIA_PLACEHOLDER, maxWidth))
   }, [src, maxWidth])
 
-  function handleError(event: SyntheticEvent<HTMLImageElement>) {
-    onError?.(event)
-    if (current !== master && master !== MEDIA_PLACEHOLDER) {
+  function fallBackFrom(failedUrl: string) {
+    const failedPath = stripQuery(failedUrl)
+    const masterPath = stripQuery(master)
+    if (failedPath !== masterPath && master !== MEDIA_PLACEHOLDER) {
       setCurrent(master)
       return
     }
-    if (current !== MEDIA_PLACEHOLDER) {
+    if (failedPath !== MEDIA_PLACEHOLDER) {
       setCurrent(MEDIA_PLACEHOLDER)
     }
+  }
+
+  // Image may 404 before React attaches onError (above-the-fold SSR). Recover.
+  useEffect(() => {
+    const el = imgRef.current
+    if (!el) return
+    if (el.complete && el.naturalWidth === 0) {
+      fallBackFrom(current)
+    }
+    // fallBackFrom closes over current intentionally for this paint.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [current])
+
+  function handleError(event: SyntheticEvent<HTMLImageElement>) {
+    onError?.(event)
+    fallBackFrom(current)
   }
 
   const isBrandFallback = isBrandFallbackSrc(current)
@@ -81,6 +104,7 @@ export function SafeImage({
   return (
     <img
       {...rest}
+      ref={imgRef}
       src={current}
       alt={alt}
       loading={loading}

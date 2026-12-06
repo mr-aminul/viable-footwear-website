@@ -100,10 +100,12 @@ export function withMediaWidth(
       .map((part) => decodeURIComponent(part))
       .join('/')
     if (!isAllowedMediaBucket(bucket) || !objectPath) return url
+    // Bust old CDN/browser caches that stored MinIO 404s as immutable.
+    const bust = 'mv=20261206'
     if (isMediaVariantObjectPath(objectPath)) {
-      return mediaProxyPath(bucket, objectPath)
+      return `${mediaProxyPath(bucket, objectPath)}?${bust}`
     }
-    return mediaProxyPath(bucket, mediaVariantObjectPath(objectPath, snapped))
+    return `${mediaProxyPath(bucket, mediaVariantObjectPath(objectPath, snapped))}?${bust}`
   } catch {
     return url
   }
