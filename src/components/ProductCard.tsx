@@ -191,6 +191,19 @@ function ProductCardView({
   const showSwatches = colorways.length > 1
   const productHref =
     href ?? productPath(product.slug, selectedColorway?.key)
+  // Big photo first; tiny color peeks wait so they don't steal bandwidth.
+  const [swatchPhotosReady, setSwatchPhotosReady] = useState(false)
+
+  useEffect(() => {
+    setSwatchPhotosReady(false)
+  }, [imageSrc])
+
+  useEffect(() => {
+    if (!showSwatches || swatchPhotosReady) return
+    // Safety net if the hero never fires onLoad (cached/error).
+    const timer = window.setTimeout(() => setSwatchPhotosReady(true), 1400)
+    return () => window.clearTimeout(timer)
+  }, [showSwatches, swatchPhotosReady, imageSrc])
 
   const media = (
     <div className="relative block aspect-square overflow-hidden bg-mist/40">
@@ -209,6 +222,7 @@ function ProductCardView({
             : 'transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06]',
         ].join(' ')}
         loading={index < 4 ? 'eager' : 'lazy'}
+        onLoad={() => setSwatchPhotosReady(true)}
       />
     </div>
   )
@@ -315,6 +329,7 @@ function ProductCardView({
             selectedKey={selectedColorKey}
             onSelect={(key) => onSelectColor?.(key)}
             interactive={interactive && Boolean(onSelectColor)}
+            loadPhotos={swatchPhotosReady}
           />
         ) : null}
       </div>
@@ -327,11 +342,14 @@ function ColorSwatchRow({
   selectedKey,
   onSelect,
   interactive,
+  loadPhotos,
 }: {
   colorways: ProductColorwayOption[]
   selectedKey: string | null
   onSelect: (key: string) => void
   interactive: boolean
+  /** When false, keep peeks as soft placeholders so the hero can finish first. */
+  loadPhotos: boolean
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [canScrollMore, setCanScrollMore] = useState(false)
@@ -389,16 +407,7 @@ function ColorSwatchRow({
                 interactive ? 'cursor-pointer' : 'pointer-events-none',
               ].join(' ')}
             >
-              {colorway.imageUrl ? (
-                <SafeImage
-                  src={colorway.imageUrl}
-                  alt=""
-                  maxWidth={64}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover"
-                  draggable={false}
-                />
-              ) : colorway.colorHex ? (
+              {colorway.colorHex ? (
                 <span
                   className="absolute inset-0"
                   style={{ backgroundColor: colorway.colorHex }}
@@ -408,6 +417,21 @@ function ColorSwatchRow({
                   {(colorway.name ?? '?').slice(0, 1)}
                 </span>
               )}
+              {loadPhotos && colorway.imageUrl ? (
+                <SafeImage
+                  src={colorway.imageUrl}
+                  alt=""
+                  maxWidth={64}
+                  loading="lazy"
+                  decoding="async"
+                  className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 ease-out"
+                  style={{ transitionDelay: `${Math.min(index, 8) * 45}ms` }}
+                  onLoad={(event) => {
+                    event.currentTarget.style.opacity = '1'
+                  }}
+                  draggable={false}
+                />
+              ) : null}
             </button>
           )
         })}
