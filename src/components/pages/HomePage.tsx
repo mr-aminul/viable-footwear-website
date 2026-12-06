@@ -15,6 +15,7 @@ import type { CategoryView } from '@/lib/catalog/types'
 import type { ProductColorwayListing } from '@/lib/catalog/product-colorways'
 import { ProductCard } from '@/components/ProductCard'
 import { SafeImage } from '@/components/SafeImage'
+import { DeferWhenVisible } from '@/components/DeferWhenVisible'
 import { WhatsAppOrderVisual } from '@/components/WhatsAppOrderVisual'
 import { HeroMediaBackground } from '@/components/website/HeroMediaBackground'
 import { useSiteSettings } from '@/context/SiteSettingsContext'
@@ -201,92 +202,62 @@ export function HomePage({
       ) : null}
 
       {sections.promoDual ? (
-        <section className="mx-auto max-w-7xl px-4 pb-4 md:px-6 lg:px-8">
-          <div className="grid gap-4 md:grid-cols-2 md:gap-5">
-            {([content.promoDual.left, content.promoDual.right] as const).map(
-              (promo, index) => (
-                <motion.article
-                  key={promo.title}
-                  initial={{ opacity: 0, y: 16 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: index * 0.08 }}
-                  className="relative grid min-h-[200px] grid-cols-[1.15fr_0.85fr] items-stretch overflow-hidden rounded-[1.65rem] text-white md:min-h-[220px]"
-                  style={{ backgroundColor: promo.bgColor }}
-                >
-                  <div className="z-10 flex flex-col justify-center px-5 py-5 md:px-7 md:py-6">
-                    <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
-                      {promo.eyebrow}
-                    </p>
-                    <h2 className="mt-1.5 font-display text-[1.55rem] font-extrabold leading-tight tracking-tight md:text-[1.85rem]">
-                      {promo.title}
-                    </h2>
-                    <Link
-                      href={promo.cta.href}
-                      className="mt-4 inline-flex w-fit rounded-full bg-cream px-4 py-2 text-[13px] font-semibold text-navy-deep transition hover:bg-white"
-                    >
-                      {promo.cta.label}
-                    </Link>
-                  </div>
-                  <SafeImage
-                    src={resolveSiteMediaUrl(promo.image)}
-                    alt=""
-                    maxWidth={828}
-                    loading="lazy"
-                    className="h-full min-h-[180px] w-full object-cover object-center"
-                  />
-                </motion.article>
-              ),
-            )}
-          </div>
-        </section>
+        <DeferWhenVisible minHeight={220}>
+          <section className="mx-auto max-w-7xl px-4 pb-4 md:px-6 lg:px-8">
+            <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+              {([content.promoDual.left, content.promoDual.right] as const).map(
+                (promo, index) => (
+                  <motion.article
+                    key={promo.title}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: index * 0.08 }}
+                    className="relative grid min-h-[200px] grid-cols-[1.15fr_0.85fr] items-stretch overflow-hidden rounded-[1.65rem] text-white md:min-h-[220px]"
+                    style={{ backgroundColor: promo.bgColor }}
+                  >
+                    <div className="z-10 flex flex-col justify-center px-5 py-5 md:px-7 md:py-6">
+                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-white/70">
+                        {promo.eyebrow}
+                      </p>
+                      <h2 className="mt-1.5 font-display text-[1.55rem] font-extrabold leading-tight tracking-tight md:text-[1.85rem]">
+                        {promo.title}
+                      </h2>
+                      <Link
+                        href={promo.cta.href}
+                        className="mt-4 inline-flex w-fit rounded-full bg-cream px-4 py-2 text-[13px] font-semibold text-navy-deep transition hover:bg-white"
+                      >
+                        {promo.cta.label}
+                      </Link>
+                    </div>
+                    <SafeImage
+                      src={resolveSiteMediaUrl(promo.image)}
+                      alt=""
+                      maxWidth={828}
+                      loading="lazy"
+                      className="h-full min-h-[180px] w-full object-cover object-center"
+                    />
+                  </motion.article>
+                ),
+              )}
+            </div>
+          </section>
+        </DeferWhenVisible>
       ) : null}
 
       {sections.mostPopular ? (
-        <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16 lg:px-8">
-          <div>
-            <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-              {content.mostPopular.title}
-            </h2>
-            <p className="mt-2 text-[14px] text-mute md:text-[15px]">
-              {content.mostPopular.subtitle}
-            </p>
-          </div>
-          <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-            {featured.map((listing, i) => (
-              <ProductCard
-                key={listing.listingKey}
-                product={listing.product}
-                colorwayKey={listing.colorwayKey}
-                index={i}
-              />
-            ))}
-          </div>
-          <div className="mt-8 flex justify-center">
-            <Link
-              href="/shop"
-              className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-deep"
-            >
-              View all
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        </section>
-      ) : null}
-
-      {sections.foamCrocs ? (
-        <section className="bg-sand/80 py-14 md:py-16">
-          <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
+        <DeferWhenVisible minHeight={420}>
+          <section className="mx-auto max-w-7xl px-4 py-14 md:px-6 md:py-16 lg:px-8">
             <div>
               <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
-                {content.foamCrocs.title}
+                {content.mostPopular.title}
               </h2>
               <p className="mt-2 text-[14px] text-mute md:text-[15px]">
-                {content.foamCrocs.subtitle}
+                {content.mostPopular.subtitle}
               </p>
             </div>
-            <div className="mt-9 grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
-              {foamPicks.map((listing, i) => (
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
+              {featured.map((listing, i) => (
                 <ProductCard
                   key={listing.listingKey}
                   product={listing.product}
@@ -297,18 +268,55 @@ export function HomePage({
             </div>
             <div className="mt-8 flex justify-center">
               <Link
-                href="/shop?category=crocs"
+                href="/shop"
                 className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-deep"
               >
-                See all
+                View all
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
-          </div>
-        </section>
+          </section>
+        </DeferWhenVisible>
+      ) : null}
+
+      {sections.foamCrocs ? (
+        <DeferWhenVisible minHeight={420}>
+          <section className="bg-sand/80 py-14 md:py-16">
+            <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
+              <div>
+                <h2 className="font-display text-3xl font-extrabold tracking-tight text-ink md:text-4xl">
+                  {content.foamCrocs.title}
+                </h2>
+                <p className="mt-2 text-[14px] text-mute md:text-[15px]">
+                  {content.foamCrocs.subtitle}
+                </p>
+              </div>
+              <div className="mt-9 grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
+                {foamPicks.map((listing, i) => (
+                  <ProductCard
+                    key={listing.listingKey}
+                    product={listing.product}
+                    colorwayKey={listing.colorwayKey}
+                    index={i}
+                  />
+                ))}
+              </div>
+              <div className="mt-8 flex justify-center">
+                <Link
+                  href="/shop?category=crocs"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-navy px-5 py-2.5 text-[13px] font-semibold text-white transition hover:bg-navy-deep"
+                >
+                  See all
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </section>
+        </DeferWhenVisible>
       ) : null}
 
       {sections.saleBanner ? (
+        <DeferWhenVisible minHeight={280}>
         <section className="mx-auto max-w-7xl px-4 py-10 md:px-6 md:py-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0, scale: 0.98 }}
@@ -355,6 +363,7 @@ export function HomePage({
             </p>
           </motion.div>
         </section>
+        </DeferWhenVisible>
       ) : null}
 
       {sections.whatsapp ? (

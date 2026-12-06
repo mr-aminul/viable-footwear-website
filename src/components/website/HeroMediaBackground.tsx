@@ -49,33 +49,45 @@ function HeroVideo({
   const videoRef = useRef<HTMLVideoElement>(null)
   const fadeFrameRef = useRef<number | null>(null)
   const [isMuted, setIsMuted] = useState(true)
-  // Hero is above the fold — start loading immediately so we don't wait on IO.
-  const [shouldLoad, setShouldLoad] = useState(true)
+  // Poster first — attach the video file after first paint / idle so landing isn’t blocked.
+  const [shouldLoad, setShouldLoad] = useState(false)
   // Empty <video> paints black in many browsers and would hide the poster.
   const [isPlaying, setIsPlaying] = useState(false)
 
   useEffect(() => {
-    // Safety net if this component is reused below the fold later.
     if (shouldLoad) return
-    const node = containerRef.current
-    if (!node) return
+    let cancelled = false
+    let idleId: number | undefined
+    let timer: number | undefined
 
-    if (typeof IntersectionObserver === 'undefined') {
-      setShouldLoad(true)
-      return
+    const start = () => {
+      if (!cancelled) setShouldLoad(true)
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setShouldLoad(true)
-          observer.disconnect()
-        }
-      },
-      { rootMargin: '120px', threshold: 0.01 },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
+    const onLoad = () => start()
+    if (document.readyState === 'complete') {
+      timer = window.setTimeout(start, 400)
+    } else {
+      window.addEventListener('load', onLoad, { once: true })
+      // Cap wait so slow pages still get the clip soon.
+      timer = window.setTimeout(start, 1800)
+    }
+
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(() => start(), { timeout: 1500 })
+    }
+
+    return () => {
+      cancelled = true
+      window.removeEventListener('load', onLoad)
+      if (timer) window.clearTimeout(timer)
+      if (
+        idleId != null &&
+        typeof window.cancelIdleCallback === 'function'
+      ) {
+        window.cancelIdleCallback(idleId)
+      }
+    }
   }, [shouldLoad])
 
   const cancelVolumeFade = useCallback(() => {
@@ -246,7 +258,7 @@ function HeroVideo({
           muted
           loop
           playsInline
-          preload="auto"
+          preload={shouldLoad ? 'metadata' : 'none'}
           aria-hidden
         />
       </div>
