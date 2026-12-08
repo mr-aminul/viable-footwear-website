@@ -4,18 +4,30 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { SIZE_CHART_ROWS } from '@/lib/catalog/size-chart'
+import { SizeChartTableView } from '@/components/SizeChartTableView'
+import type { SizeChartTable } from '@/lib/catalog/size-chart-table'
+import { DEFAULT_SIZE_CHART_TABLE } from '@/lib/catalog/size-chart-table'
 
 type SizeGuideDrawerProps = {
   open: boolean
   onClose: () => void
+  table?: SizeChartTable | null
+  title?: string
+  subtitle?: string
 }
 
 const panelTransition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] as const }
 const overlayTransition = { duration: 0.1 }
 
-export function SizeGuideDrawer({ open, onClose }: SizeGuideDrawerProps) {
+export function SizeGuideDrawer({
+  open,
+  onClose,
+  table,
+  title = 'Size chart',
+  subtitle = 'Measure your foot length and match the range below. If you are between sizes, size up.',
+}: SizeGuideDrawerProps) {
   const reduceMotion = useReducedMotion()
+  const chart = table?.columns?.length ? table : DEFAULT_SIZE_CHART_TABLE
 
   useEffect(() => {
     if (!open) return
@@ -39,7 +51,7 @@ export function SizeGuideDrawer({ open, onClose }: SizeGuideDrawerProps) {
         <>
           <motion.button
             type="button"
-            aria-label="Close size guide"
+            aria-label="Close size chart"
             className="fixed inset-0 z-[80] bg-ink/40 backdrop-blur-sm"
             initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -62,7 +74,7 @@ export function SizeGuideDrawer({ open, onClose }: SizeGuideDrawerProps) {
                 id="size-guide-title"
                 className="font-display text-xl font-extrabold tracking-tight text-ink"
               >
-                Size guide
+                {title}
               </h2>
               <button
                 type="button"
@@ -75,55 +87,12 @@ export function SizeGuideDrawer({ open, onClose }: SizeGuideDrawerProps) {
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-5">
-              <p className="text-[13px] leading-relaxed text-mute">
-                Measure your foot length in millimetres and match the range
-                below. If you are between sizes, size up.
-              </p>
-
-              <p className="mt-6 text-[12px] font-semibold uppercase tracking-wider text-mute">
-                EU sizes and length (mm)
-              </p>
-
-              <div className="mt-3 overflow-x-auto rounded-xl border border-cloud">
-                <table className="w-full min-w-[280px] border-collapse text-left text-[13px]">
-                  <thead>
-                    <tr className="border-b border-cloud bg-mist/60 text-[11px] uppercase tracking-wider text-mute">
-                      <th className="px-4 py-2.5 font-semibold">Size</th>
-                      <th
-                        colSpan={2}
-                        className="border-l border-cloud px-4 py-2 text-center font-semibold"
-                      >
-                        Length
-                      </th>
-                    </tr>
-                    <tr className="border-b border-cloud bg-mist/40 text-[11px] uppercase tracking-wider text-mute">
-                      <th className="px-4 py-1.5" />
-                      <th className="border-l border-cloud px-4 py-1.5 font-medium">
-                        From
-                      </th>
-                      <th className="px-4 py-1.5 font-medium">Until</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {SIZE_CHART_ROWS.map((row) => (
-                      <tr
-                        key={row.eu}
-                        className="border-b border-cloud last:border-0"
-                      >
-                        <td className="px-4 py-2.5 font-semibold text-ink">
-                          {row.eu}
-                        </td>
-                        <td className="border-l border-cloud px-4 py-2.5 tabular-nums text-ink">
-                          {row.lengthFromMm}
-                        </td>
-                        <td className="px-4 py-2.5 tabular-nums text-ink">
-                          {row.lengthUntilMm}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              {subtitle ? (
+                <p className="mb-5 text-[13px] leading-relaxed text-mute">
+                  {subtitle}
+                </p>
+              ) : null}
+              <SizeChartTableView table={chart} compact />
             </div>
           </motion.aside>
         </>

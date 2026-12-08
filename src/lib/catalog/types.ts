@@ -1,4 +1,5 @@
 import type { ProductBadge } from '@/lib/catalog/constants'
+import type { SizeChartTable } from '@/lib/catalog/size-chart-table'
 
 /** Storefront gallery image; `color` tags a colorway name (null = shared). */
 export type ProductImage = {
@@ -38,8 +39,22 @@ export type Product = {
   description: string
   /** Material/style line under the title (e.g. “suede”). */
   subtitle?: string
-  /** Tip banner above size selectors (e.g. sizing note). */
+  /**
+   * Special instructions text (e.g. sizing tip).
+   * Shown on the PDP only when `specialInstructionsEnabled` is true.
+   */
   note?: string
+  /** When true, show `note` below size selection / buy actions. */
+  specialInstructionsEnabled: boolean
+  /**
+   * Product-specific size chart table. When set, overrides the global site chart.
+   * When null/undefined, shoppers see the global chart.
+   */
+  sizeChartTable?: SizeChartTable | null
+  /** @deprecated Prefer `sizeChartTable`. Kept for older uploaded chart images. */
+  sizeChartUrl?: string
+  /** @deprecated Prefer `sizeChartTable`. */
+  sizeChartPath?: string
   /** Materials accordion body. */
   materials?: string
   /** Care / manufacturer accordion body. */

@@ -11,9 +11,14 @@ import {
   RELATED_PRODUCTS_DISPLAY_CAP,
 } from '@/lib/catalog/constants'
 import { normalizeColorHex } from '@/lib/catalog/gallery'
+import {
+  isEmptySizeChartTable,
+  normalizeSizeChartTable,
+} from '@/lib/catalog/size-chart-table'
 import { ONE_SIZE_EU } from '@/lib/catalog/sizing'
 import { isValidSlug, slugify } from '@/lib/catalog/slug'
 import type { ActionResult, RelatedProductOption } from '@/lib/catalog/types'
+import type { Json } from '@/lib/db/database.types'
 import {
   deleteObjects,
   isObjectStoreConfigured,
@@ -622,6 +627,30 @@ export async function updateProduct(
       : preorderEnabledRaw === 'on' ||
         preorderEnabledRaw === 'true' ||
         preorderEnabledRaw === '1'
+  const specialInstructionsEnabled =
+    formData.get('special_instructions_enabled') === 'on' ||
+    formData.get('special_instructions_enabled') === 'true' ||
+    formData.get('special_instructions_enabled') === '1'
+  const useCustomSizeChart =
+    formData.get('use_custom_size_chart') === 'on' ||
+    formData.get('use_custom_size_chart') === 'true' ||
+    formData.get('use_custom_size_chart') === '1'
+  const sizeChartTableRaw = readString(formData, 'size_chart_table_json')
+  let sizeChartTable: Json | null = null
+  if (useCustomSizeChart) {
+    if (!sizeChartTableRaw) {
+      return { ok: false, error: 'Custom size chart is empty.' }
+    }
+    try {
+      const parsed = normalizeSizeChartTable(JSON.parse(sizeChartTableRaw))
+      if (isEmptySizeChartTable(parsed)) {
+        return { ok: false, error: 'Custom size chart needs at least one column.' }
+      }
+      sizeChartTable = parsed as unknown as Json
+    } catch {
+      return { ok: false, error: 'Custom size chart data is invalid.' }
+    }
+  }
 
   if (!name) return { ok: false, error: 'Name is required.' }
   if (!isValidSlug(slug)) {
@@ -669,6 +698,8 @@ export async function updateProduct(
       active,
       requires_size: requiresSize,
       preorder_enabled: preorderEnabled,
+      special_instructions_enabled: specialInstructionsEnabled,
+      size_chart_table: sizeChartTable,
     })
     .eq('id', productId)
 
@@ -771,7 +802,7 @@ export async function deleteProduct(productId: string): Promise<ActionResult> {
 
   const { data: product, error: loadError } = await db
     .from('products')
-    .select('id, slug, name')
+    .select('id, slug, name, size_chart_path')
     .eq('id', productId)
     .maybeSingle()
 
@@ -795,6 +826,14 @@ export async function deleteProduct(productId: string): Promise<ActionResult> {
     }
     if (row.media_type === 'video') videoPaths.push(row.storage_path)
     else imagePaths.push(row.storage_path)
+  }
+  const sizeChartPath = product.size_chart_path?.trim()
+  if (
+    sizeChartPath &&
+    !sizeChartPath.startsWith('/') &&
+    !sizeChartPath.startsWith('http')
+  ) {
+    imagePaths.push(sizeChartPath)
   }
 
   // Strip this product from other products' related lists before delete.

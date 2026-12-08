@@ -468,3 +468,144 @@ export async function clearColorwayMedia(
   revalidateProduct(productId, product.slug)
   return { ok: true }
 }
+
+function isStorageObjectPath(path: string | null | undefined): boolean {
+  if (!path) return false
+  return (
+    !path.startsWith('http://') &&
+    !path.startsWith('https://') &&
+    !path.startsWith('/')
+  )
+}
+
+/**
+ * Upload a product-specific size chart image and persist its storage path.
+ */
+export async function uploadProductSizeChart(
+  productId: string,
+  formData: FormData,
+): Promise<ActionResult<{ path: string }>> {
+  await requireRole(['admin', 'manager'])
+  const db = await createClient()
+
+  const file = formData.get('file')
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, error: 'Choose a file to upload.' }
+  }
+  if (!(ALLOWED_IMAGE_TYPES as readonly string[]).includes(file.type)) {
+    return { ok: false, error: 'Image must be JPEG, PNG, WebP, or GIF.' }
+  }
+  if (file.size > IMAGE_MAX_BYTES) {
+    return { ok: false, error: 'Image must be 20MB or smaller.' }
+  }
+
+  const { data: product } = await db
+    .from('products')
+    .select('id, slug, size_chart_path')
+    .eq('id', productId)
+    .maybeSingle()
+  if (!product) return { ok: false, error: 'Product not found.' }
+
+  const originalBytes = Buffer.from(await file.arrayBuffer())
+  let uploadBody: Buffer = originalBytes
+  let contentType = file.type
+  let ext = extensionFor(file.type)
+
+  try {
+    const optimized = await optimizeProductImage(originalBytes, file.type)
+    if (optimized) {
+      uploadBody = optimized.buffer
+      contentType = optimized.contentType
+      ext = optimized.extension
+    } else if (
+      file.type === 'image/gif' &&
+      originalBytes.byteLength > 2 * 1024 * 1024
+    ) {
+      return {
+        ok: false,
+        error:
+          'Animated GIFs over 2MB are not allowed. Convert to a still image.',
+      }
+    }
+  } catch {
+    // Keep original if optimize fails.
+  }
+
+  if (!isObjectStoreConfigured()) {
+    return { ok: false, error: 'Media storage is not configured.' }
+  }
+
+  const storagePath = `size-charts/${productId}/${crypto.randomUUID()}.${ext}`
+  const uploaded = await uploadObject({
+    bucket: PRODUCT_IMAGE_BUCKET,
+    path: storagePath,
+    body: uploadBody,
+    contentType,
+  })
+  if (!uploaded.ok) {
+    return { ok: false, error: uploaded.error || 'Upload failed.' }
+  }
+
+  if (contentType !== 'image/gif') {
+    await uploadImageWidthVariants({
+      bucket: PRODUCT_IMAGE_BUCKET,
+      objectPath: storagePath,
+      bytes: uploadBody,
+    })
+  }
+
+  const { error } = await db
+    .from('products')
+    .update({ size_chart_path: storagePath })
+    .eq('id', productId)
+  if (error) {
+    await deleteImageWithVariants(PRODUCT_IMAGE_BUCKET, storagePath)
+    return { ok: false, error: error.message }
+  }
+
+  const previousPath = product.size_chart_path
+  if (
+    isStorageObjectPath(previousPath) &&
+    previousPath !== storagePath &&
+    previousPath?.startsWith('size-charts/')
+  ) {
+    await deleteImageWithVariants(PRODUCT_IMAGE_BUCKET, previousPath)
+  }
+
+  revalidateProduct(productId, product.slug)
+  return { ok: true, data: { path: storagePath } }
+}
+
+/**
+ * Remove the product-specific size chart image.
+ */
+export async function clearProductSizeChart(
+  productId: string,
+): Promise<ActionResult> {
+  await requireRole(['admin', 'manager'])
+  const db = await createClient()
+
+  const { data: product } = await db
+    .from('products')
+    .select('id, slug, size_chart_path')
+    .eq('id', productId)
+    .maybeSingle()
+  if (!product) return { ok: false, error: 'Product not found.' }
+
+  const previousPath = product.size_chart_path
+  const { error } = await db
+    .from('products')
+    .update({ size_chart_path: null })
+    .eq('id', productId)
+  if (error) return { ok: false, error: error.message }
+
+  if (
+    isStorageObjectPath(previousPath) &&
+    previousPath?.startsWith('size-charts/')
+  ) {
+    await deleteImageWithVariants(PRODUCT_IMAGE_BUCKET, previousPath)
+  }
+
+  revalidateProduct(productId, product.slug)
+  return { ok: true }
+}

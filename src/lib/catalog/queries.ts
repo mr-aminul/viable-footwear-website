@@ -9,6 +9,10 @@ import {
 import type { ProductBadge } from '@/lib/catalog/constants'
 import { RELATED_PRODUCTS_DISPLAY_CAP } from '@/lib/catalog/constants'
 import { MEDIA_FALLBACK, resolveMediaUrl } from '@/lib/catalog/media-url'
+import {
+  isEmptySizeChartTable,
+  normalizeSizeChartTable,
+} from '@/lib/catalog/size-chart-table'
 import { normalizeColorHex } from '@/lib/catalog/gallery'
 import type {
   AdminInventoryRow,
@@ -108,6 +112,16 @@ function mapProduct(
     description: row.description,
     subtitle: row.subtitle?.trim() || undefined,
     note: row.note?.trim() || undefined,
+    specialInstructionsEnabled: Boolean(row.special_instructions_enabled),
+    sizeChartTable: (() => {
+      if (row.size_chart_table == null) return null
+      const table = normalizeSizeChartTable(row.size_chart_table)
+      return isEmptySizeChartTable(table) ? null : table
+    })(),
+    sizeChartPath: row.size_chart_path?.trim() || undefined,
+    sizeChartUrl: row.size_chart_path?.trim()
+      ? resolveMediaUrl(row.size_chart_path, 'image')
+      : undefined,
     materials: row.materials?.trim() || undefined,
     careInfo: row.care_info?.trim() || undefined,
     featured: row.featured,
@@ -799,7 +813,7 @@ export function getCatalogCounts() {
 }
 
 const ADMIN_PRODUCT_DETAIL_SELECT =
-  'id, name, slug, description, subtitle, note, materials, care_info, price, compare_at, weight_kg, category_id, badge, featured, active, seo_title, seo_description, related_product_ids' as const
+  'id, name, slug, description, subtitle, note, materials, care_info, price, compare_at, weight_kg, category_id, badge, featured, active, seo_title, seo_description, related_product_ids, size_chart_path, size_chart_table, special_instructions_enabled, requires_size, preorder_enabled' as const
 
 /**
  * Cached product core row for the admin edit page.

@@ -7,6 +7,7 @@ import {
   getCategoryOptions,
   listRelatedPickerProducts,
 } from '@/lib/catalog/queries'
+import { getSiteContentFresh } from '@/lib/website/queries'
 
 export const metadata = {
   title: 'Edit product',
@@ -41,12 +42,14 @@ export default async function ProductAdminEditPage({
   let media
   let variants
   let relatedCatalog
+  let site
   try {
-    ;[categories, media, variants, relatedCatalog] = await Promise.all([
+    ;[categories, media, variants, relatedCatalog, site] = await Promise.all([
       getCategoryOptions(),
       getAdminProductMedia(product.id),
       getAdminProductVariants(product.id),
       listRelatedPickerProducts(product.id),
+      getSiteContentFresh(),
     ])
   } catch {
     throw new Error('Could not load the product editor. Try again.')
@@ -78,6 +81,7 @@ export default async function ProductAdminEditPage({
       }))}
       relatedCatalog={relatedCatalog}
       initialRelatedIds={product.relatedProductIds}
+      globalSizeChart={site.sizeChart}
       freshDraft={fresh === '1'}
     />
   )

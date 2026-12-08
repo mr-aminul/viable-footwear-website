@@ -118,6 +118,9 @@ export interface Database {
           active: boolean
           requires_size: boolean
           preorder_enabled: boolean
+          size_chart_path: string | null
+          size_chart_table: Json | null
+          special_instructions_enabled: boolean
           related_product_ids: string[]
           seo_title: string | null
           seo_description: string | null
@@ -144,6 +147,9 @@ export interface Database {
           active?: boolean
           requires_size?: boolean
           preorder_enabled?: boolean
+          size_chart_path?: string | null
+          size_chart_table?: Json | null
+          special_instructions_enabled?: boolean
           related_product_ids?: string[]
           seo_title?: string | null
           seo_description?: string | null

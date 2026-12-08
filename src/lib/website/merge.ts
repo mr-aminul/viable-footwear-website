@@ -7,6 +7,7 @@ import {
   MAX_HERO_SLIDES,
   type SitePageKey,
 } from '@/lib/website/constants'
+import { normalizeSizeChartTable } from '@/lib/catalog/size-chart-table'
 import {
   DEFAULT_ABOUT_CONTENT,
   DEFAULT_HOME_CONTENT,
@@ -361,6 +362,7 @@ export function mergeSiteContent(raw: unknown): SiteContent {
         d.productPromises.authenticText,
       ),
     },
+    sizeChart: normalizeSizeChartTable(root.sizeChart, d.sizeChart),
     marketingPopup: mergeMarketingPopup(root.marketingPopup),
   }
 }

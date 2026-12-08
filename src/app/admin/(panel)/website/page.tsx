@@ -1,5 +1,12 @@
 import Link from 'next/link'
-import { ArrowRight, FileText, Home, ImageIcon, Settings2 } from 'lucide-react'
+import {
+  ArrowRight,
+  FileText,
+  Home,
+  ImageIcon,
+  Ruler,
+  Settings2,
+} from 'lucide-react'
 import { AdminPageHeader } from '@/components/admin/ui'
 
 const pages = [
@@ -14,6 +21,12 @@ const pages = [
     href: '/admin/website/about',
     title: 'About',
     icon: FileText,
+  },
+  {
+    key: 'size-chart',
+    href: '/admin/website/size-chart',
+    title: 'Size chart',
+    icon: Ruler,
   },
   {
     key: 'popup',
@@ -39,7 +52,7 @@ export default function WebsiteModifierPage() {
     <div className="space-y-4">
       <AdminPageHeader title="Website Modifier" />
 
-      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
         {pages.map((page) => {
           const Icon = page.icon
           return (

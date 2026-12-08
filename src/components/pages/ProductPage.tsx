@@ -59,7 +59,7 @@ export function ProductPage({
   initialColor?: string | null
 }) {
   const { addToCart, startBuyNow, toggleWishlist, isWishlisted } = useCart()
-  const { productPromises } = useSiteSettings()
+  const { productPromises, sizeChart: globalSizeChart } = useSiteSettings()
   const router = useRouter()
   const reduceMotion = useReducedMotion()
   const [size, setSize] = useState<number | null>(null)
@@ -68,6 +68,7 @@ export function ProductPage({
   const [added, setAdded] = useState(false)
   const [error, setError] = useState('')
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
+  const sizeChartTable = product.sizeChartTable ?? globalSizeChart
 
   const colorOptions = useMemo(() => productColorways(product), [product])
 
@@ -589,13 +590,6 @@ export function ProductPage({
             </div>
           ) : null}
 
-          {product.note ? (
-            <div className="mt-6 flex items-start gap-2.5 rounded-xl bg-sky-50 px-3.5 py-3 text-[13px] leading-snug text-ink">
-              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
-              <p>{product.note}</p>
-            </div>
-          ) : null}
-
           {product.requiresSize !== false ? (
             <div className="mt-7">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -620,7 +614,7 @@ export function ProductPage({
                     onClick={() => setSizeGuideOpen(true)}
                     className="text-[12px] font-medium text-navy underline-offset-2 hover:underline"
                   >
-                    Size guide
+                    Size chart
                   </button>
                   {showSizePicker ? (
                     <div
@@ -728,6 +722,13 @@ export function ProductPage({
             </button>
           </div>
 
+          {product.specialInstructionsEnabled && product.note ? (
+            <div className="mt-5 flex items-start gap-2.5 rounded-xl bg-sky-50 px-3.5 py-3 text-[13px] leading-snug text-ink">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-700" />
+              <p>{product.note}</p>
+            </div>
+          ) : null}
+
           <ul className="mt-8 space-y-3">
             <li className="flex items-start gap-3 text-[13px] leading-relaxed text-mute">
               <Truck className="mt-0.5 h-4 w-4 shrink-0 text-navy" />
@@ -809,6 +810,7 @@ export function ProductPage({
       <SizeGuideDrawer
         open={sizeGuideOpen}
         onClose={() => setSizeGuideOpen(false)}
+        table={sizeChartTable}
       />
     </div>
   )

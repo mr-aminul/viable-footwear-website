@@ -23,6 +23,7 @@ export function toStoreListingProduct(product: Product): Product {
     badge: product.badge,
     description: '',
     subtitle: product.subtitle,
+    specialInstructionsEnabled: false,
     featured: product.featured,
     weightKg: product.weightKg,
   }

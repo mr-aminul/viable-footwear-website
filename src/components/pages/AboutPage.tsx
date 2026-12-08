@@ -3,15 +3,15 @@
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react'
-import { SIZE_CHART_ROWS } from '@/lib/catalog/size-chart'
 import { useSiteSettings } from '@/context/SiteSettingsContext'
 import { LazyMapsEmbed } from '@/components/LazyMapsEmbed'
 import { SafeImage } from '@/components/SafeImage'
+import { SizeChartTableView } from '@/components/SizeChartTableView'
 import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 import type { AboutPageContent } from '@/lib/website/types'
 
 export function AboutPage({ content }: { content: AboutPageContent }) {
-  const { brand } = useSiteSettings()
+  const { brand, sizeChart } = useSiteSettings()
   return (
     <>
       <section className="relative overflow-hidden bg-navy-deep">
@@ -77,25 +77,11 @@ export function AboutPage({ content }: { content: AboutPageContent }) {
           <p className="mt-2 text-[14px] text-mute">
             {content.sizeGuide.subtitle}
           </p>
-          <div className="mt-8 overflow-x-auto rounded-2xl border border-cloud bg-white">
-            <table className="w-full min-w-[420px] text-left text-[14px]">
-              <thead className="border-b border-cloud bg-mist/50 text-[12px] uppercase tracking-wider text-mute">
-                <tr>
-                  <th className="px-5 py-3.5 font-semibold">EU</th>
-                  <th className="px-5 py-3.5 font-semibold">Length from (mm)</th>
-                  <th className="px-5 py-3.5 font-semibold">Length until (mm)</th>
-                </tr>
-              </thead>
-              <tbody>
-                {SIZE_CHART_ROWS.map((row) => (
-                  <tr key={row.eu} className="border-b border-cloud last:border-0">
-                    <td className="px-5 py-3.5 font-medium">{row.eu}</td>
-                    <td className="px-5 py-3.5 text-mute">{row.lengthFromMm}</td>
-                    <td className="px-5 py-3.5 text-mute">{row.lengthUntilMm}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-8">
+            <SizeChartTableView
+              table={sizeChart}
+              className="rounded-2xl"
+            />
           </div>
         </div>
       </section>
