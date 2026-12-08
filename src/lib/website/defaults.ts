@@ -1,5 +1,4 @@
 import { BRAND } from '@/lib/brand'
-import { DEFAULT_SIZE_CHART_TABLE } from '@/lib/catalog/size-chart-table'
 import { DEFAULT_SLIDE_INTERVAL_MS } from '@/lib/website/constants'
 import type {
   AboutPageContent,
@@ -175,13 +174,6 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     authenticLabel: 'Authentic:',
     authenticText: 'Genuine footwear imported directly from China',
   },
-  sizeChart: cloneDefaultSizeChart(),
+  sizeChartImage: '',
   marketingPopup: { ...DEFAULT_MARKETING_POPUP },
-}
-
-function cloneDefaultSizeChart() {
-  return {
-    columns: [...DEFAULT_SIZE_CHART_TABLE.columns],
-    rows: DEFAULT_SIZE_CHART_TABLE.rows.map((row) => [...row]),
-  }
 }

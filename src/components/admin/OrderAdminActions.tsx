@@ -7,6 +7,7 @@ import {
   OrderConfirmDialog,
   type OrderConfirmDialogVariant,
 } from '@/components/admin/OrderConfirmDialog'
+import { OrderPrintInvoiceButton } from '@/components/admin/OrderPrintInvoiceButton'
 import { adminButtonClassName } from '@/components/admin/ui'
 import {
   cancelOrder,
@@ -164,6 +165,12 @@ export function OrderAdminActions({
             )}
           </button>
         ) : null}
+
+        <OrderPrintInvoiceButton
+          orderId={order.id}
+          compact={compact}
+          disabled={pending}
+        />
 
         <button
           type="button"

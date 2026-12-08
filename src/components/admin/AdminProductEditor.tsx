@@ -1,16 +1,31 @@
 'use client'
 
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { ArrowLeft, Heart, Info, RotateCcw, Star, Truck } from 'lucide-react'
+import {
+  ArrowLeft,
+  Heart,
+  ImagePlus,
+  Info,
+  Loader2,
+  RotateCcw,
+  Star,
+  Truck,
+  X,
+} from 'lucide-react'
 import { SizeOptionButton } from '@/components/SizeOptionButton'
 import {
   saveProductVariants,
   saveRelatedProducts,
   updateProduct,
 } from '@/lib/catalog/actions/products'
+import {
+  clearProductSizeChart,
+  uploadProductSizeChart,
+} from '@/lib/catalog/actions/media'
+import { prepareMediaFileForUpload } from '@/lib/catalog/compress-image-client'
 import { slugify } from '@/lib/catalog/slug'
 import { adminProductPath } from '@/lib/admin/paths'
 import type { AdminProductView, RelatedPickerProduct } from '@/lib/catalog/queries'
@@ -23,10 +38,6 @@ import {
 import { resolveMediaUrl } from '@/lib/catalog/media-url'
 import { colorwayKey } from '@/lib/catalog/colorway'
 import {
-  cloneSizeChartTable,
-  type SizeChartTable,
-} from '@/lib/catalog/size-chart-table'
-import {
   VariantsEditor,
   buildVariantsPayload,
   collapseToOneSizePerColor,
@@ -37,10 +48,8 @@ import {
 } from '@/components/admin/VariantsEditor'
 import { RelatedProductsPicker } from '@/components/admin/RelatedProductsPicker'
 import { AdminActionButton } from '@/components/admin/AdminActionButton'
-import { SizeChartTableEditor } from '@/components/admin/SizeChartTableEditor'
 import { DiscountChip } from '@/components/DiscountChip'
 import { ProductAccordion } from '@/components/ProductAccordion'
-import { SizeChartTableView } from '@/components/SizeChartTableView'
 import {
   FormError,
   FormSuccess,
@@ -48,6 +57,7 @@ import {
 } from '@/components/admin/ui'
 import { useUnsavedChanges } from '@/components/admin/unsaved-changes'
 import { DEFAULT_SITE_CONTENT } from '@/lib/website/defaults'
+import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 
 const productPromises = DEFAULT_SITE_CONTENT.productPromises
 
@@ -67,8 +77,8 @@ type AdminProductEditorProps = {
   initialVariants: VariantDraft[]
   relatedCatalog: RelatedPickerProduct[]
   initialRelatedIds: string[]
-  /** Global size chart used when this product has no custom override. */
-  globalSizeChart: SizeChartTable
+  /** Global size chart image URL (site media). */
+  globalSizeChartUrl?: string
   /** Fresh draft from “New product” — keep slug in sync until they edit it. */
   freshDraft?: boolean
 }
@@ -84,11 +94,13 @@ export function AdminProductEditor({
   initialVariants,
   relatedCatalog,
   initialRelatedIds,
-  globalSizeChart,
+  globalSizeChartUrl = '',
   freshDraft = false,
 }: AdminProductEditorProps) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const [uploadingChart, startChartUpload] = useTransition()
+  const sizeChartInputRef = useRef<HTMLInputElement>(null)
   const [error, setError] = useState<string | null>(() => {
     if (!product.active) return null
     return validateVariantDrafts(
@@ -108,17 +120,16 @@ export function AdminProductEditor({
     Boolean(product.specialInstructionsEnabled),
   )
   const [useCustomSizeChart, setUseCustomSizeChart] = useState(
-    Boolean(product.sizeChartTable),
+    Boolean(product.sizeChartPath),
   )
   const [sizeChartOpen, setSizeChartOpen] = useState(
-    Boolean(product.sizeChartTable),
+    Boolean(product.sizeChartPath),
   )
   const [specialInstructionsOpen, setSpecialInstructionsOpen] = useState(
     Boolean(product.specialInstructionsEnabled),
   )
-  const [customSizeChart, setCustomSizeChart] = useState<SizeChartTable>(() =>
-    cloneSizeChartTable(product.sizeChartTable ?? globalSizeChart),
-  )
+  const [sizeChartPath, setSizeChartPath] = useState(product.sizeChartPath ?? '')
+  const [sizeChartUrl, setSizeChartUrl] = useState(product.sizeChartUrl ?? '')
   const [materials, setMaterials] = useState(product.materials ?? '')
   const [careInfo, setCareInfo] = useState(product.careInfo ?? '')
   const [price, setPrice] = useState(String(product.price))
@@ -159,7 +170,7 @@ export function AdminProductEditor({
       note,
       specialInstructionsEnabled,
       useCustomSizeChart,
-      customSizeChart,
+      sizeChartPath,
       materials,
       careInfo,
       price,
@@ -184,7 +195,7 @@ export function AdminProductEditor({
       note,
       specialInstructionsEnabled,
       useCustomSizeChart,
-      customSizeChart,
+      sizeChartPath,
       materials,
       careInfo,
       price,
@@ -340,9 +351,6 @@ export function AdminProductEditor({
       'use_custom_size_chart',
       useCustomSizeChart ? 'true' : 'false',
     )
-    if (useCustomSizeChart) {
-      formData.set('size_chart_table_json', JSON.stringify(customSizeChart))
-    }
     formData.set('materials', materials)
     formData.set('care_info', careInfo)
     formData.set('price', price)
@@ -408,17 +416,52 @@ export function AdminProductEditor({
 
   const setSizeChartMode = (custom: boolean) => {
     setUseCustomSizeChart(custom)
-    if (custom) {
-      setCustomSizeChart(
-        cloneSizeChartTable(product.sizeChartTable ?? globalSizeChart),
-      )
-    }
     setSizeChartOpen(true)
   }
 
   const setSpecialInstructionsMode = (enabled: boolean) => {
     setSpecialInstructionsEnabled(enabled)
     setSpecialInstructionsOpen(enabled)
+  }
+
+  const onPickSizeChart = (file: File | undefined) => {
+    if (!file) return
+    setError(null)
+    startChartUpload(async () => {
+      try {
+        const prepared = await prepareMediaFileForUpload(file)
+        const formData = new FormData()
+        formData.set('file', prepared.file)
+        const result = await uploadProductSizeChart(product.id, formData)
+        if (!result.ok) {
+          setError(result.error)
+          return
+        }
+        const path = result.data!.path
+        setSizeChartPath(path)
+        setSizeChartUrl(resolveMediaUrl(path, 'image'))
+        setUseCustomSizeChart(true)
+        setSuccess('Size chart uploaded.')
+        router.refresh()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Upload failed.')
+      }
+    })
+  }
+
+  const onClearSizeChart = () => {
+    setError(null)
+    startChartUpload(async () => {
+      const result = await clearProductSizeChart(product.id)
+      if (!result.ok) {
+        setError(result.error)
+        return
+      }
+      setSizeChartPath('')
+      setSizeChartUrl('')
+      setSuccess('Size chart removed.')
+      router.refresh()
+    })
   }
 
   const toggleLive = () => {
@@ -795,15 +838,71 @@ export function AdminProductEditor({
                 }
               >
                 {useCustomSizeChart ? (
-                  <SizeChartTableEditor
-                    value={customSizeChart}
-                    onChange={(next) =>
-                      setCustomSizeChart(cloneSizeChartTable(next))
-                    }
-                    disabled={pending}
+                  <div className="group/media relative overflow-hidden rounded-xl border border-cloud bg-mist/40">
+                    {sizeChartUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={sizeChartUrl}
+                        alt="Custom size chart"
+                        className="mx-auto max-h-72 w-full object-contain"
+                      />
+                    ) : (
+                      <div className="flex min-h-40 items-center justify-center px-4 py-8 text-[13px] text-mute">
+                        Upload a size chart image for this product
+                      </div>
+                    )}
+                    <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center gap-2 p-3 opacity-0 transition-opacity duration-200 group-hover/media:pointer-events-auto group-hover/media:opacity-100 group-focus-within/media:pointer-events-auto group-focus-within/media:opacity-100">
+                      <button
+                        type="button"
+                        disabled={uploadingChart || pending}
+                        onClick={() => sizeChartInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-[12px] font-semibold text-ink shadow-soft transition hover:bg-white disabled:opacity-60"
+                      >
+                        {uploadingChart ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <ImagePlus className="h-3.5 w-3.5" />
+                        )}
+                        {uploadingChart
+                          ? 'Uploading…'
+                          : sizeChartPath
+                            ? 'Replace'
+                            : 'Upload'}
+                      </button>
+                      {sizeChartPath ? (
+                        <button
+                          type="button"
+                          disabled={uploadingChart || pending}
+                          onClick={onClearSizeChart}
+                          className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1.5 text-[12px] font-semibold text-ink shadow-soft transition hover:bg-white disabled:opacity-60"
+                          aria-label="Remove size chart"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      ) : null}
+                    </div>
+                    <input
+                      ref={sizeChartInputRef}
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/gif"
+                      className="hidden"
+                      onChange={(e) => {
+                        onPickSizeChart(e.target.files?.[0])
+                        e.target.value = ''
+                      }}
+                    />
+                  </div>
+                ) : globalSizeChartUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={globalSizeChartUrl}
+                    alt="Global size chart"
+                    className="mx-auto max-h-72 w-full rounded-xl border border-cloud object-contain"
                   />
                 ) : (
-                  <SizeChartTableView table={globalSizeChart} compact />
+                  <p className="text-[13px] text-mute">
+                    No global size chart image yet.
+                  </p>
                 )}
               </ProductAccordion>
             </div>

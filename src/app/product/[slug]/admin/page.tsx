@@ -7,6 +7,7 @@ import {
   getCategoryOptions,
   listRelatedPickerProducts,
 } from '@/lib/catalog/queries'
+import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 import { getSiteContentFresh } from '@/lib/website/queries'
 
 export const metadata = {
@@ -81,7 +82,11 @@ export default async function ProductAdminEditPage({
       }))}
       relatedCatalog={relatedCatalog}
       initialRelatedIds={product.relatedProductIds}
-      globalSizeChart={site.sizeChart}
+      globalSizeChartUrl={
+        site.sizeChartImage
+          ? resolveSiteMediaUrl(site.sizeChartImage, '')
+          : ''
+      }
       freshDraft={fresh === '1'}
     />
   )

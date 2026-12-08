@@ -6,12 +6,14 @@ import { ArrowRight, Mail, MapPin, Phone } from 'lucide-react'
 import { useSiteSettings } from '@/context/SiteSettingsContext'
 import { LazyMapsEmbed } from '@/components/LazyMapsEmbed'
 import { SafeImage } from '@/components/SafeImage'
-import { SizeChartTableView } from '@/components/SizeChartTableView'
 import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 import type { AboutPageContent } from '@/lib/website/types'
 
 export function AboutPage({ content }: { content: AboutPageContent }) {
-  const { brand, sizeChart } = useSiteSettings()
+  const { brand, sizeChartImage } = useSiteSettings()
+  const sizeChartUrl = sizeChartImage
+    ? resolveSiteMediaUrl(sizeChartImage, '')
+    : ''
   return (
     <>
       <section className="relative overflow-hidden bg-navy-deep">
@@ -77,11 +79,19 @@ export function AboutPage({ content }: { content: AboutPageContent }) {
           <p className="mt-2 text-[14px] text-mute">
             {content.sizeGuide.subtitle}
           </p>
-          <div className="mt-8">
-            <SizeChartTableView
-              table={sizeChart}
-              className="rounded-2xl"
-            />
+          <div className="mt-8 overflow-hidden rounded-2xl border border-cloud bg-white">
+            {sizeChartUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={sizeChartUrl}
+                alt="Size chart"
+                className="mx-auto h-auto w-full object-contain"
+              />
+            ) : (
+              <p className="px-5 py-10 text-center text-[14px] text-mute">
+                Size chart image coming soon.
+              </p>
+            )}
           </div>
         </div>
       </section>

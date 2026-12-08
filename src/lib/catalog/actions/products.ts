@@ -11,19 +11,17 @@ import {
   RELATED_PRODUCTS_DISPLAY_CAP,
 } from '@/lib/catalog/constants'
 import { normalizeColorHex } from '@/lib/catalog/gallery'
-import {
-  isEmptySizeChartTable,
-  normalizeSizeChartTable,
-} from '@/lib/catalog/size-chart-table'
 import { ONE_SIZE_EU } from '@/lib/catalog/sizing'
 import { isValidSlug, slugify } from '@/lib/catalog/slug'
 import type { ActionResult, RelatedProductOption } from '@/lib/catalog/types'
-import type { Json } from '@/lib/db/database.types'
 import {
   deleteObjects,
   isObjectStoreConfigured,
 } from '@/lib/media/object-store'
-import { mediaObjectPathsIncludingVariants } from '@/lib/media/variants'
+import {
+  deleteImageWithVariants,
+  mediaObjectPathsIncludingVariants,
+} from '@/lib/media/variants'
 import { createClient } from '@/lib/db/server'
 
 const BULK_PRODUCT_ACTION_LIMIT = 50
@@ -635,22 +633,6 @@ export async function updateProduct(
     formData.get('use_custom_size_chart') === 'on' ||
     formData.get('use_custom_size_chart') === 'true' ||
     formData.get('use_custom_size_chart') === '1'
-  const sizeChartTableRaw = readString(formData, 'size_chart_table_json')
-  let sizeChartTable: Json | null = null
-  if (useCustomSizeChart) {
-    if (!sizeChartTableRaw) {
-      return { ok: false, error: 'Custom size chart is empty.' }
-    }
-    try {
-      const parsed = normalizeSizeChartTable(JSON.parse(sizeChartTableRaw))
-      if (isEmptySizeChartTable(parsed)) {
-        return { ok: false, error: 'Custom size chart needs at least one column.' }
-      }
-      sizeChartTable = parsed as unknown as Json
-    } catch {
-      return { ok: false, error: 'Custom size chart data is invalid.' }
-    }
-  }
 
   if (!name) return { ok: false, error: 'Name is required.' }
   if (!isValidSlug(slug)) {
@@ -673,9 +655,19 @@ export async function updateProduct(
 
   const { data: existing } = await db
     .from('products')
-    .select('slug')
+    .select('slug, size_chart_path')
     .eq('id', productId)
     .maybeSingle()
+
+  if (useCustomSizeChart && !existing?.size_chart_path?.trim()) {
+    return {
+      ok: false,
+      error: 'Upload a custom size chart image, or switch back to Global.',
+    }
+  }
+
+  const previousSizeChartPath = existing?.size_chart_path?.trim() || null
+  const nextSizeChartPath = useCustomSizeChart ? previousSizeChartPath : null
 
   const { error } = await db
     .from('products')
@@ -699,7 +691,8 @@ export async function updateProduct(
       requires_size: requiresSize,
       preorder_enabled: preorderEnabled,
       special_instructions_enabled: specialInstructionsEnabled,
-      size_chart_table: sizeChartTable,
+      size_chart_table: null,
+      size_chart_path: nextSizeChartPath,
     })
     .eq('id', productId)
 
@@ -708,6 +701,18 @@ export async function updateProduct(
       return { ok: false, error: 'That slug is already in use.' }
     }
     return { ok: false, error: error.message }
+  }
+
+  if (
+    !useCustomSizeChart &&
+    previousSizeChartPath &&
+    !previousSizeChartPath.startsWith('/') &&
+    !previousSizeChartPath.startsWith('http') &&
+    previousSizeChartPath.startsWith('size-charts/')
+  ) {
+    if (isObjectStoreConfigured()) {
+      await deleteImageWithVariants(PRODUCT_IMAGE_BUCKET, previousSizeChartPath)
+    }
   }
 
   revalidateProductSurfaces(slug, existing?.slug)

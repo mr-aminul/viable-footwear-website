@@ -4,16 +4,13 @@ import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { SizeChartTableView } from '@/components/SizeChartTableView'
-import type { SizeChartTable } from '@/lib/catalog/size-chart-table'
-import { DEFAULT_SIZE_CHART_TABLE } from '@/lib/catalog/size-chart-table'
 
 type SizeGuideDrawerProps = {
   open: boolean
   onClose: () => void
-  table?: SizeChartTable | null
+  /** Size chart image URL for this product (custom) or global fallback. */
+  chartImageUrl?: string | null
   title?: string
-  subtitle?: string
 }
 
 const panelTransition = { duration: 0.12, ease: [0.22, 1, 0.36, 1] as const }
@@ -22,12 +19,11 @@ const overlayTransition = { duration: 0.1 }
 export function SizeGuideDrawer({
   open,
   onClose,
-  table,
+  chartImageUrl,
   title = 'Size chart',
-  subtitle = 'Measure your foot length and match the range below. If you are between sizes, size up.',
 }: SizeGuideDrawerProps) {
   const reduceMotion = useReducedMotion()
-  const chart = table?.columns?.length ? table : DEFAULT_SIZE_CHART_TABLE
+  const imageUrl = chartImageUrl?.trim() || ''
 
   useEffect(() => {
     if (!open) return
@@ -87,12 +83,20 @@ export function SizeGuideDrawer({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 py-5">
-              {subtitle ? (
-                <p className="mb-5 text-[13px] leading-relaxed text-mute">
-                  {subtitle}
+              {imageUrl ? (
+                <div className="overflow-hidden rounded-xl border border-cloud bg-mist/30">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={imageUrl}
+                    alt={`${title} for this product`}
+                    className="h-auto w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <p className="text-[13px] leading-relaxed text-mute">
+                  Size chart image is not available for this product yet.
                 </p>
-              ) : null}
-              <SizeChartTableView table={chart} compact />
+              )}
             </div>
           </motion.aside>
         </>

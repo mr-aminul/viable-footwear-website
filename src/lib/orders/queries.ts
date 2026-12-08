@@ -1,5 +1,7 @@
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
+import { colorwayKey } from '@/lib/catalog/colorway'
+import { MEDIA_FALLBACK, resolveMediaUrl } from '@/lib/catalog/media-url'
 import { createServiceClient } from '@/lib/db/admin'
 import { createClient } from '@/lib/db/server'
 import { ADMIN_ORDERS_BADGE_TAG } from '@/lib/orders/cache-tags'
@@ -278,4 +280,68 @@ export async function getCampaignNameById(
 
   if (error || !data) return null
   return data.name
+}
+
+/**
+ * Product thumbnail URLs for order lines — prefers the colorway match,
+ * otherwise the product’s first gallery image (same idea as checkout).
+ */
+export async function getOrderItemImageUrls(
+  items: Pick<OrderItemRow, 'id' | 'product_id' | 'color'>[],
+): Promise<Record<string, string>> {
+  const productIds = [
+    ...new Set(
+      items
+        .map((item) => item.product_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  ]
+
+  if (productIds.length === 0) {
+    return Object.fromEntries(items.map((item) => [item.id, MEDIA_FALLBACK]))
+  }
+
+  const db = await createClient()
+  const { data, error } = await db
+    .from('product_media')
+    .select('product_id, storage_path, color, sort_order')
+    .in('product_id', productIds)
+    .eq('media_type', 'image')
+    .order('sort_order', { ascending: true })
+
+  if (error) {
+    console.error('[orders] item images', error)
+    return Object.fromEntries(items.map((item) => [item.id, MEDIA_FALLBACK]))
+  }
+
+  const byProduct = new Map<
+    string,
+    { url: string; colorKey: string }[]
+  >()
+  for (const row of data ?? []) {
+    const list = byProduct.get(row.product_id) ?? []
+    list.push({
+      url: resolveMediaUrl(row.storage_path, 'image'),
+      colorKey: colorwayKey(row.color),
+    })
+    byProduct.set(row.product_id, list)
+  }
+
+  const result: Record<string, string> = {}
+  for (const item of items) {
+    const gallery = item.product_id
+      ? byProduct.get(item.product_id)
+      : undefined
+    if (!gallery || gallery.length === 0) {
+      result[item.id] = MEDIA_FALLBACK
+      continue
+    }
+    const wanted = colorwayKey(item.color)
+    const match =
+      wanted !== 'default'
+        ? gallery.find((entry) => entry.colorKey === wanted)
+        : undefined
+    result[item.id] = match?.url ?? gallery[0]!.url
+  }
+  return result
 }

@@ -36,6 +36,7 @@ import { ProductImageZoom } from '@/components/ProductImageZoom'
 import { SafeImage } from '@/components/SafeImage'
 import { SizeGuideDrawer } from '@/components/SizeGuideDrawer'
 import { SizeOptionButton } from '@/components/SizeOptionButton'
+import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 import {
   trackAddToCart,
   trackAddToWishlist,
@@ -59,7 +60,7 @@ export function ProductPage({
   initialColor?: string | null
 }) {
   const { addToCart, startBuyNow, toggleWishlist, isWishlisted } = useCart()
-  const { productPromises, sizeChart: globalSizeChart } = useSiteSettings()
+  const { productPromises, sizeChartImage } = useSiteSettings()
   const router = useRouter()
   const reduceMotion = useReducedMotion()
   const [size, setSize] = useState<number | null>(null)
@@ -68,7 +69,6 @@ export function ProductPage({
   const [added, setAdded] = useState(false)
   const [error, setError] = useState('')
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false)
-  const sizeChartTable = product.sizeChartTable ?? globalSizeChart
 
   const colorOptions = useMemo(() => productColorways(product), [product])
 
@@ -810,7 +810,12 @@ export function ProductPage({
       <SizeGuideDrawer
         open={sizeGuideOpen}
         onClose={() => setSizeGuideOpen(false)}
-        table={sizeChartTable}
+        chartImageUrl={
+          product.sizeChartUrl ||
+          (sizeChartImage
+            ? resolveSiteMediaUrl(sizeChartImage, '')
+            : undefined)
+        }
       />
     </div>
   )

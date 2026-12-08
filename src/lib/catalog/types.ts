@@ -46,14 +46,11 @@ export type Product = {
   note?: string
   /** When true, show `note` below size selection / buy actions. */
   specialInstructionsEnabled: boolean
-  /**
-   * Product-specific size chart table. When set, overrides the global site chart.
-   * When null/undefined, shoppers see the global chart.
-   */
+  /** Legacy table payload (unused in UI; image charts are preferred). */
   sizeChartTable?: SizeChartTable | null
-  /** @deprecated Prefer `sizeChartTable`. Kept for older uploaded chart images. */
+  /** Product-specific size chart image URL. Overrides the global chart image. */
   sizeChartUrl?: string
-  /** @deprecated Prefer `sizeChartTable`. */
+  /** Storage path for the product size chart image. */
   sizeChartPath?: string
   /** Materials accordion body. */
   materials?: string

@@ -1,4 +1,3 @@
-import type { SizeChartTable } from '@/lib/catalog/size-chart-table'
 import type { SitePageKey } from '@/lib/website/constants'
 
 export type CtaLink = {
@@ -197,8 +196,8 @@ export type SiteContent = {
     authenticLabel: string
     authenticText: string
   }
-  /** Default size chart for product pages + About (products may override). */
-  sizeChart: SizeChartTable
+  /** Global size chart image path (site-media). Products may override. */
+  sizeChartImage: string
   marketingPopup: MarketingPopupContent
 }
 

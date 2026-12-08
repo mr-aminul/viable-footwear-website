@@ -5,8 +5,11 @@ import { formatPrice } from '@/lib/brand'
 import {
   getCampaignNameById,
   getOrderById,
+  getOrderItemImageUrls,
   getPaymentAttemptsForOrder,
 } from '@/lib/orders/queries'
+import { SafeImage } from '@/components/SafeImage'
+import { formatCartVariantLabel } from '@/lib/catalog/sizing'
 import { pathaoTrackingUrl } from '@/lib/orders/pathao-tracking'
 import { parsePathaoHistory } from '@/lib/orders/pathao-history'
 import { orderChannelLabel } from '@/lib/orders/channels'
@@ -33,9 +36,10 @@ export default async function OrderDetailPage({
   const order = await getOrderById(id)
   if (!order) notFound()
 
-  const [campaignName, paymentAttempts] = await Promise.all([
+  const [campaignName, paymentAttempts, itemImages] = await Promise.all([
     getCampaignNameById(order.campaign_id),
     getPaymentAttemptsForOrder(order.id),
+    getOrderItemImageUrls(order.items),
   ])
 
   const stranded = isPathaoShipmentStranded(order)
@@ -372,47 +376,55 @@ export default async function OrderDetailPage({
         </section>
       ) : null}
 
-      <section className="mt-6 overflow-x-auto rounded-2xl border border-cloud bg-white">
-        <table className="w-full min-w-[520px] text-left text-[13px]">
-          <thead className="border-b border-navy bg-navy text-[11px] uppercase tracking-wider text-white">
-            <tr>
-              <th className="px-3 py-2 font-semibold">Item</th>
-              <th className="px-3 py-2 font-semibold">Size</th>
-              <th className="px-3 py-2 font-semibold">Qty</th>
-              <th className="px-3 py-2 font-semibold">Unit</th>
-              <th className="px-3 py-2 font-semibold">Line</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items.map((item) => (
-              <tr key={item.id} className="border-b border-cloud last:border-0">
-                <td className="px-3 py-2 font-medium text-ink">
-                  {item.product_name}
-                  {item.color ? (
-                    <span className="ml-1 text-mute">· {item.color}</span>
+      <section className="mt-6 rounded-2xl border border-cloud bg-white px-4 sm:px-5">
+        <ul className="divide-y divide-cloud">
+          {order.items.map((item) => {
+            const sizeEu = item.size_eu != null ? Number(item.size_eu) : 0
+            const variantLabel = formatCartVariantLabel(
+              sizeEu > 0,
+              sizeEu,
+              item.color,
+            )
+            const meta = [item.is_preorder ? 'Pre-order' : null, variantLabel]
+              .filter(Boolean)
+              .join(' · ')
+
+            return (
+              <li
+                key={item.id}
+                className="flex items-center gap-3 py-4 sm:gap-5"
+              >
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-mist/60 sm:h-20 sm:w-20">
+                  <SafeImage
+                    src={itemImages[item.id]}
+                    alt={item.product_name}
+                    maxWidth={128}
+                    loading="lazy"
+                    className="h-full w-full object-contain"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[14px] font-semibold text-ink sm:text-[15px]">
+                    {item.product_name}
+                  </p>
+                  {meta ? (
+                    <p className="mt-0.5 text-[12px] text-mute sm:text-[13px]">
+                      {meta}
+                    </p>
                   ) : null}
-                  {item.is_preorder ? (
-                    <span className="ml-1 text-[11px] font-semibold uppercase tracking-wide text-navy">
-                      Pre-order
-                    </span>
-                  ) : null}
-                </td>
-                <td className="px-3 py-2 text-mute">
-                  {item.size_eu != null && Number(item.size_eu) > 0
-                    ? `EU ${item.size_eu}`
-                    : '—'}
-                </td>
-                <td className="px-3 py-2">{item.quantity}</td>
-                <td className="px-3 py-2">
-                  {formatPrice(Number(item.unit_price))}
-                </td>
-                <td className="px-3 py-2 font-medium">
-                  {formatPrice(Number(item.unit_price) * item.quantity)}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+                  <span className="inline-flex min-w-8 items-center justify-center rounded-full border border-cloud px-2.5 py-1 text-[13px] font-medium text-ink">
+                    ×{item.quantity}
+                  </span>
+                  <p className="min-w-[4.5rem] text-right text-[14px] font-semibold sm:min-w-[5.5rem] sm:text-[15px]">
+                    {formatPrice(Number(item.unit_price) * item.quantity)}
+                  </p>
+                </div>
+              </li>
+            )
+          })}
+        </ul>
       </section>
     </>
   )
