@@ -48,7 +48,10 @@ export async function POST(request: NextRequest) {
       item_weight: DELIVERY_REGION_PROBE_WEIGHT_KG,
     })
 
-    const delivery = websiteDeliveryFromPathaoQuote(Number(result.final_price) || 0)
+    const delivery = websiteDeliveryFromPathaoQuote(
+      Number(result.final_price) || 0,
+      Number(city_id),
+    )
     const pathaoDeliveryFee = delivery.websiteFee
     let cartSubtotal = Math.max(0, Number(subtotal) || 0)
 

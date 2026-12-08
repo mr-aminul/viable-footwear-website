@@ -6,6 +6,7 @@ import type {
 import type { ViableDbClient } from '@/lib/db/postgrest'
 import {
   DELIVERY_REGION_PROBE_WEIGHT_KG,
+  PATHAO_DHAKA_CITY_ID,
   WEBSITE_DELIVERY_RATES,
   websiteDeliveryFromPathaoQuote,
 } from '@/lib/orders/delivery-rates'
@@ -472,6 +473,7 @@ async function resolveShippingFee(input: {
     })
     const websiteFee = websiteDeliveryFromPathaoQuote(
       Number(quote.final_price) || 0,
+      input.cityId,
     ).websiteFee
     return {
       shipping: websiteFee,
@@ -483,7 +485,10 @@ async function resolveShippingFee(input: {
       error instanceof Error ? error.message : error,
     )
     return {
-      shipping: WEBSITE_DELIVERY_RATES.ISD,
+      shipping:
+        input.cityId === PATHAO_DHAKA_CITY_ID
+          ? WEBSITE_DELIVERY_RATES.ISD
+          : WEBSITE_DELIVERY_RATES.SUBURB,
       pathaoDeliveryFee: null,
     }
   }

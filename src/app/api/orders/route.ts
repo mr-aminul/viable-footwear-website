@@ -326,6 +326,7 @@ export async function POST(request: NextRequest) {
       })
       pathaoDeliveryFee = websiteDeliveryFromPathaoQuote(
         Number(quote.final_price) || 0,
+        cityId,
       ).websiteFee
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error)
