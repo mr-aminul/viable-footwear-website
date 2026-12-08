@@ -15,6 +15,8 @@ export type BulkOrderRowInput = {
   paymentMethod?: string
   /** Explicit shipping ৳; blank → quote Pathao or default ISD. */
   shipping?: number | null
+  /** Manual discount ৳ off goods (before shipping). */
+  discount?: number | null
   /** Already collected (offline bKash/Nagad/cash). */
   alreadyPaid?: boolean
   notes?: string

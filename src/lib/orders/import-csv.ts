@@ -16,6 +16,7 @@ export const ORDER_IMPORT_CSV_HEADERS = [
   'area_id',
   'payment_method',
   'shipping',
+  'discount',
   'already_paid',
   'items',
   'notes',
@@ -129,6 +130,7 @@ export function orderImportCsvTemplate(): string {
     '',
     'cod',
     '80',
+    '0',
     'no',
     'Your Product Name | 42 | Black | 1',
     'From WhatsApp chat',
@@ -227,6 +229,7 @@ export function csvRowsToBulkInputs(
     }
 
     const shippingRaw = get('shipping')
+    const discountRaw = get('discount')
     const cityIdRaw = get('city_id')
     const zoneIdRaw = get('zone_id')
     const areaIdRaw = get('area_id')
@@ -246,7 +249,14 @@ export function csvRowsToBulkInputs(
       zoneId: zoneIdRaw ? Number(zoneIdRaw) : null,
       areaId: areaIdRaw ? Number(areaIdRaw) : null,
       paymentMethod: get('payment_method') || 'cod',
-      shipping: shippingRaw ? Number(shippingRaw) : null,
+      shipping:
+        shippingRaw && Number.isFinite(Number(shippingRaw))
+          ? Number(shippingRaw)
+          : null,
+      discount:
+        discountRaw && Number.isFinite(Number(discountRaw))
+          ? Number(discountRaw)
+          : null,
       alreadyPaid: parseBool(get('already_paid')),
       notes: get('notes'),
       items: get('items'),

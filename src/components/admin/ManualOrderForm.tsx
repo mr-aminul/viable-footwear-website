@@ -50,6 +50,7 @@ export function ManualOrderForm({
   const [areaName, setAreaName] = useState('')
   const [paymentMethod, setPaymentMethod] = useState('cod')
   const [shipping, setShipping] = useState('')
+  const [discount, setDiscount] = useState('')
   const [alreadyPaid, setAlreadyPaid] = useState(false)
   const [notes, setNotes] = useState('')
   const [lines, setLines] = useState<OrderPickerSelectedLine[]>([])
@@ -113,6 +114,7 @@ export function ManualOrderForm({
         areaId: shopSale || !areaId ? null : Number(areaId),
         paymentMethod,
         shipping: shipping.trim() ? Number(shipping) : null,
+        discount: discount.trim() ? Number(discount) : null,
         alreadyPaid,
         notes,
         items,
@@ -302,6 +304,16 @@ export function ManualOrderForm({
               </label>
             </>
           )}
+          <label>
+            <span className={labelClassName}>Discount ৳</span>
+            <input
+              value={discount}
+              onChange={(e) => setDiscount(e.target.value)}
+              className={`${fieldClassName} mt-1`}
+              inputMode="decimal"
+              placeholder="0"
+            />
+          </label>
           <label className="flex items-end gap-2 pb-1 sm:col-span-2">
             <input
               type="checkbox"

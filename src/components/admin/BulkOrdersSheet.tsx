@@ -54,6 +54,7 @@ type SheetColumn =
   | 'area_name'
   | 'payment_method'
   | 'shipping'
+  | 'discount'
   | 'already_paid'
   | 'items'
   | 'notes'
@@ -74,6 +75,7 @@ type SheetRow = {
   area_name: string
   payment_method: string
   shipping: string
+  discount: string
   already_paid: boolean
   items: string
   picker_lines: OrderPickerSelectedLine[]
@@ -160,6 +162,13 @@ const COLUMNS: Array<{
     placeholder: 'auto',
   },
   {
+    key: 'discount',
+    label: 'Disc ৳',
+    width: 'minmax(0, 5.5rem)',
+    kind: 'number',
+    placeholder: '0',
+  },
+  {
     key: 'already_paid',
     label: 'Paid?',
     width: 'minmax(0, 4.5rem)',
@@ -208,6 +217,7 @@ function createEmptyRow(): SheetRow {
     area_name: '',
     payment_method: 'cod',
     shipping: '',
+    discount: '',
     already_paid: false,
     items: '',
     picker_lines: [],
@@ -246,6 +256,7 @@ function isRowFilled(row: SheetRow): boolean {
       row.secondary_phone.trim() ||
       row.area_name.trim() ||
       row.shipping.trim() ||
+      row.discount.trim() ||
       row.already_paid,
   )
 }
@@ -295,6 +306,7 @@ function applyCellValue(row: SheetRow, column: SheetColumn, raw: string): SheetR
     case 'zone_name':
     case 'area_name':
     case 'shipping':
+    case 'discount':
     case 'items':
     case 'notes':
       return {
@@ -332,6 +344,7 @@ function toBulkInput(row: SheetRow): BulkOrderRowInput {
     areaId: row.area_id ? Number(row.area_id) : null,
     paymentMethod: row.payment_method,
     shipping: parseOptionalNumber(row.shipping),
+    discount: parseOptionalNumber(row.discount),
     alreadyPaid: row.already_paid,
     notes: row.notes,
     items: fromPicker || row.items,
@@ -628,6 +641,10 @@ export function BulkOrdersSheet({
         shipping:
           row.shipping != null && Number.isFinite(row.shipping)
             ? String(row.shipping)
+            : '',
+        discount:
+          row.discount != null && Number.isFinite(row.discount)
+            ? String(row.discount)
             : '',
         already_paid: Boolean(row.alreadyPaid),
         items: row.items,

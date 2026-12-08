@@ -669,6 +669,18 @@ export async function createImportedOrder(
     subtotal += item.unit_price * item.quantity
   }
 
+  const discountAmount =
+    row.discount != null && Number.isFinite(row.discount) && row.discount > 0
+      ? Math.min(Math.round(Number(row.discount)), Math.round(subtotal))
+      : 0
+  if (
+    row.discount != null &&
+    Number.isFinite(row.discount) &&
+    Number(row.discount) < 0
+  ) {
+    return { ok: false, error: 'Discount cannot be negative.' }
+  }
+
   const fee = shopSale
     ? {
         shipping:
@@ -686,7 +698,11 @@ export async function createImportedOrder(
       })
 
   const paymentMethod = parsePaymentMethod(row.paymentMethod)
-  const { shipping, total } = computeCodCheckoutTotals(subtotal, fee.shipping)
+  const goodsAfterDiscount = Math.max(0, subtotal - discountAmount)
+  const { shipping, total } = computeCodCheckoutTotals(
+    goodsAfterDiscount,
+    fee.shipping,
+  )
 
   const alreadyPaid =
     parseBool(row.alreadyPaid) ||
@@ -720,6 +736,7 @@ export async function createImportedOrder(
       subtotal,
       shipping,
       total,
+      discount_amount: discountAmount,
       is_preorder: isPreorderOrder,
       amount_paid: amountPaid,
       amount_due: amountDue,
