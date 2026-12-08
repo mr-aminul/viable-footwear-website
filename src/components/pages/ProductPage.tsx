@@ -379,9 +379,18 @@ export function ProductPage({
 
   return (
     <div className="mx-auto w-[90%] py-6 md:py-8">
+      {/* Mobile: one clean back link. Desktop: full breadcrumb trail. */}
+      <Link
+        href="/shop"
+        className="inline-flex items-center gap-2 text-[13px] font-medium text-mute transition hover:text-ink md:hidden"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        Back to shop
+      </Link>
+
       <nav
         aria-label="Breadcrumb"
-        className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-mute"
+        className="hidden flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-mute md:flex"
       >
         <Link href="/" className="transition hover:text-ink">
           Home
@@ -401,14 +410,6 @@ export function ProductPage({
         <span className="text-ink">{product.name}</span>
       </nav>
 
-      <Link
-        href="/shop"
-        className="mt-4 inline-flex items-center gap-2 text-[13px] font-medium text-mute transition hover:text-ink md:hidden"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        Back to shop
-      </Link>
-
       <div className="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[auto_minmax(22rem,1fr)] lg:items-start lg:gap-10 xl:gap-12">
         <motion.div
           initial={reduceMotion ? false : { opacity: 0, scale: 0.98 }}
@@ -417,44 +418,11 @@ export function ProductPage({
           className="min-w-0 max-w-full lg:sticky lg:top-[calc(4.5rem+1rem)] lg:w-max"
         >
           {/*
-            Square frame sized to leftover viewport height. Thumbs are capped to
-            the same height (scrollable) so they never stretch the main image.
+            Mobile: full-width square image, thumbs in a horizontal row below.
+            Desktop: thumbs on the left; square frame sized to leftover height.
           */}
-          <div className="flex max-w-full items-start gap-3">
-            {gallery.length > 0 ? (
-              <div
-                className="flex w-14 shrink-0 flex-col gap-2 overflow-y-auto overscroll-contain sm:w-16"
-                style={{ maxHeight: 'calc(100svh - 13rem)' }}
-              >
-                {gallery.map((src, i) => (
-                  <button
-                    key={src + i}
-                    type="button"
-                    onClick={() => setImageIndex(i)}
-                    className={`relative aspect-square w-full shrink-0 overflow-hidden rounded-xl border bg-white ${
-                      imageIndex === i ? 'border-navy' : 'border-cloud'
-                    }`}
-                  >
-                    <SafeImage
-                      src={src}
-                      alt=""
-                      maxWidth={128}
-                      loading="lazy"
-                      className="absolute inset-0 h-full w-full object-cover"
-                    />
-                  </button>
-                ))}
-              </div>
-            ) : null}
-            <div
-              className="relative shrink-0 overflow-hidden rounded-[1.5rem] bg-white"
-              style={{
-                width: 'calc(100svh - 13rem)',
-                maxWidth: '100%',
-                aspectRatio: '1 / 1',
-                height: 'auto',
-              }}
-            >
+          <div className="flex max-w-full flex-col gap-3 lg:flex-row lg:items-start">
+            <div className="relative aspect-square w-full min-w-0 overflow-hidden rounded-[1.5rem] bg-white lg:w-[min(100%,calc(100svh-13rem))] lg:shrink-0">
               <ProductImageZoom
                 src={
                   gallery[Math.min(imageIndex, gallery.length - 1)] ??
@@ -471,13 +439,35 @@ export function ProductPage({
                 ) : null}
               </ProductImageZoom>
             </div>
+            {gallery.length > 0 ? (
+              <div className="flex gap-2 overflow-x-auto overscroll-contain pb-1 lg:order-first lg:w-16 lg:max-h-[calc(100svh-13rem)] lg:shrink-0 lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto lg:pb-0">
+                {gallery.map((src, i) => (
+                  <button
+                    key={src + i}
+                    type="button"
+                    onClick={() => setImageIndex(i)}
+                    className={`relative aspect-square h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-white sm:h-16 sm:w-16 lg:h-auto lg:w-full ${
+                      imageIndex === i ? 'border-navy' : 'border-cloud'
+                    }`}
+                  >
+                    <SafeImage
+                      src={src}
+                      alt=""
+                      maxWidth={128}
+                      loading="lazy"
+                      className="absolute inset-0 h-full w-full object-cover"
+                    />
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
           {product.videoUrl ? (
             <video
               controls
               preload="none"
               playsInline
-              className="mt-3 w-full max-w-[calc(100svh-13rem)] rounded-[1.25rem] bg-ink/5"
+              className="mt-3 w-full rounded-[1.25rem] bg-ink/5 lg:max-w-[calc(100svh-13rem)]"
               src={product.videoUrl}
             />
           ) : null}
@@ -509,9 +499,6 @@ export function ProductPage({
             ) : null}
             <DiscountChip price={product.price} compareAt={product.compareAt} />
           </div>
-          <p className="mt-1 text-[12px] text-mute">
-            Prices in BDT · Delivery calculated at checkout
-          </p>
 
           {showColorPicker ? (
             <div className="mt-8">

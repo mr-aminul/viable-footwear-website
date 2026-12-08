@@ -18,7 +18,7 @@ import {
   type OrdersStatActive,
 } from '@/components/admin/OrdersStatCards'
 import { OrdersTable } from '@/components/admin/OrdersTable'
-import { AdminButton, AdminPageHeader } from '@/components/admin/ui'
+import { AdminPageHeader } from '@/components/admin/ui'
 
 export const metadata = {
   title: 'Orders',
@@ -133,16 +133,11 @@ async function OrdersHeader() {
     <AdminPageHeader
       title="Orders"
       actions={
-        <div className="flex flex-wrap items-center gap-2">
-          {pendingDispatch > 0 ? (
-            <span className="rounded-full bg-navy/10 px-2.5 py-1 text-[12px] font-medium text-navy">
-              {pendingDispatch} to dispatch
-            </span>
-          ) : null}
-          <AdminButton href="/admin/orders/import" variant="secondary">
-            Add / import
-          </AdminButton>
-        </div>
+        pendingDispatch > 0 ? (
+          <span className="rounded-full bg-navy/10 px-2.5 py-1 text-[12px] font-medium text-navy">
+            {pendingDispatch} to dispatch
+          </span>
+        ) : undefined
       }
     />
   )
