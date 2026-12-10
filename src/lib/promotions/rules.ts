@@ -74,7 +74,7 @@ export function computePromoDiscount(
   if (scoped.length === 0) {
     return {
       error:
-        'This promo does not apply to any products in your bag.',
+        'This promo does not apply to any products in your cart.',
     }
   }
 
@@ -84,7 +84,7 @@ export function computePromoDiscount(
   )
 
   if (eligibleSubtotal <= 0) {
-    return { error: 'This promo cannot be applied to your bag.' }
+    return { error: 'This promo cannot be applied to your cart.' }
   }
 
   let discountAmount = 0
@@ -97,7 +97,7 @@ export function computePromoDiscount(
 
   discountAmount = Math.round(discountAmount * 100) / 100
   if (discountAmount <= 0) {
-    return { error: 'This promo cannot be applied to your bag.' }
+    return { error: 'This promo cannot be applied to your cart.' }
   }
 
   return {

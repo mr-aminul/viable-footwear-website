@@ -87,7 +87,6 @@ export async function createCampaign(
   const name = readString(formData, 'name')
   if (!name) return { ok: false, error: 'Name is required.' }
 
-  const priority = readNumber(formData, 'priority') ?? 0
   const active =
     formData.get('active') === 'on' || formData.get('active') === 'true'
   const startsAt = readString(formData, 'starts_at') || null
@@ -100,7 +99,8 @@ export async function createCampaign(
     .from('campaigns')
     .insert({
       name,
-      priority,
+      // Kept for schema compatibility — ranking uses updated_at instead.
+      priority: 50,
       active,
       starts_at: startsAt,
       ends_at: endsAt,
@@ -122,7 +122,6 @@ export async function updateCampaign(
   const name = readString(formData, 'name')
   if (!name) return { ok: false, error: 'Name is required.' }
 
-  const priority = readNumber(formData, 'priority') ?? 0
   const active =
     formData.get('active') === 'on' || formData.get('active') === 'true'
   const startsAt = readString(formData, 'starts_at') || null
@@ -135,7 +134,6 @@ export async function updateCampaign(
     .from('campaigns')
     .update({
       name,
-      priority,
       active,
       starts_at: startsAt,
       ends_at: endsAt,

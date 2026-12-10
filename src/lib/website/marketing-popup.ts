@@ -1,6 +1,29 @@
+import { DEFAULT_MARKETING_POPUP } from '@/lib/website/defaults'
 import type { MarketingPopupContent } from '@/lib/website/types'
 
 const STORAGE_PREFIX = 'viable-marketing-popup'
+
+function newId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID().slice(0, 8)
+  }
+  return String(Date.now())
+}
+
+/** Fresh campaign for the admin “Add popup” action. */
+export function createMarketingPopup(
+  overrides: Partial<MarketingPopupContent> = {},
+): MarketingPopupContent {
+  const id = newId()
+  return {
+    ...DEFAULT_MARKETING_POPUP,
+    id,
+    campaignKey: id,
+    enabled: false,
+    ...overrides,
+    id: overrides.id ?? id,
+  }
+}
 
 /** Store / staging hosts — full URLs from these become path-only links. */
 const OWN_SITE_HOSTS = new Set([

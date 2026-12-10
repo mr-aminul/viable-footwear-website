@@ -31,7 +31,7 @@ const pages = [
   {
     key: 'popup',
     href: '/admin/website/popup',
-    title: 'Marketing popup',
+    title: 'Marketing popups',
     icon: ImageIcon,
   },
   {

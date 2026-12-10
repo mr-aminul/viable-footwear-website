@@ -2,7 +2,7 @@ import { WebsitePopupEditor } from '@/components/admin/WebsitePopupEditor'
 import { getSiteContentFresh } from '@/lib/website/queries'
 
 export const metadata = {
-  title: 'Marketing popup · Website Modifier',
+  title: 'Marketing popups · Website Modifier',
   robots: { index: false, follow: false },
 }
 

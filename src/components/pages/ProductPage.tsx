@@ -420,9 +420,11 @@ export function ProductPage({
           {/*
             Mobile: full-width square image, thumbs in a horizontal row below.
             Desktop: thumbs on the left; square frame sized to leftover height.
+            Use a definite svh width on lg+ (not % of a w-max parent) so the
+            main image cannot collapse to zero.
           */}
           <div className="flex max-w-full flex-col gap-3 lg:flex-row lg:items-start">
-            <div className="relative aspect-square w-full min-w-0 overflow-hidden rounded-[1.5rem] bg-white lg:w-[min(100%,calc(100svh-13rem))] lg:shrink-0">
+            <div className="relative aspect-square w-full min-w-0 overflow-hidden rounded-[1.5rem] bg-white lg:w-[calc(100svh-13rem)] lg:max-w-full lg:shrink-0">
               <ProductImageZoom
                 src={
                   gallery[Math.min(imageIndex, gallery.length - 1)] ??

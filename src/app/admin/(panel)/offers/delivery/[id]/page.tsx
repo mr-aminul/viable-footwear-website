@@ -31,7 +31,6 @@ export default async function EditDeliveryOfferPage({
         initial={{
           id: campaign.id,
           name: campaign.name,
-          priority: campaign.priority,
           active: campaign.active,
           starts_at: campaign.starts_at ?? '',
           ends_at: campaign.ends_at ?? '',

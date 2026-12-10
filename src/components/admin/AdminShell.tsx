@@ -7,6 +7,7 @@ import type { StaffProfile } from '@/lib/auth/session'
 import { AdminNav } from '@/components/admin/AdminNav'
 import { AdminStaffProvider } from '@/components/admin/AdminStaffContext'
 import { UnsavedChangesProvider } from '@/components/admin/unsaved-changes'
+import { ToastHost } from '@/components/ToastHost'
 
 /**
  * Authenticated admin chrome — viewport-locked shell.
@@ -142,6 +143,7 @@ export function AdminShell({
             </div>
           </div>
         </div>
+        <ToastHost placement="top-center" />
       </UnsavedChangesProvider>
     </AdminStaffProvider>
   )

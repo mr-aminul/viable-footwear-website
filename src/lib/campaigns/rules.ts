@@ -27,6 +27,8 @@ export type CampaignRow = {
   starts_at: string | null
   ends_at: string | null
   rules: Json
+  /** Used when two live offers both match — most recently saved wins. */
+  updated_at?: string | null
 }
 
 export type CampaignMatch = {
@@ -85,7 +87,15 @@ export function isInDateWindow(
   return true
 }
 
-/** Highest-priority live campaign for the storefront announcement ribbon. */
+function compareNewestFirst(a: CampaignRow, b: CampaignRow) {
+  const aTime = a.updated_at ? Date.parse(a.updated_at) : 0
+  const bTime = b.updated_at ? Date.parse(b.updated_at) : 0
+  if (bTime !== aTime) return bTime - aTime
+  // Stable fallback for older rows without updated_at.
+  return b.priority - a.priority
+}
+
+/** Newest live campaign for the storefront announcement ribbon. */
 export function pickAnnouncementCampaign(
   campaigns: CampaignRow[],
   now: Date = new Date(),
@@ -93,7 +103,7 @@ export function pickAnnouncementCampaign(
   const sorted = [...campaigns]
     .filter((c) => c.active)
     .filter((c) => isInDateWindow(now, c.starts_at, c.ends_at))
-    .sort((a, b) => b.priority - a.priority)
+    .sort(compareNewestFirst)
   return sorted[0] ?? null
 }
 
@@ -122,7 +132,7 @@ function applyRuleToDelivery(
 }
 
 /**
- * Highest priority active campaign that matches wins.
+ * Newest active campaign that matches wins.
  * Applied to the website delivery fee before checkout totals.
  */
 export function pickCampaignDelivery(
@@ -138,7 +148,7 @@ export function pickCampaignDelivery(
   const sorted = [...campaigns]
     .filter((c) => c.active)
     .filter((c) => isInDateWindow(now, c.starts_at, c.ends_at))
-    .sort((a, b) => b.priority - a.priority)
+    .sort(compareNewestFirst)
 
   for (const campaign of sorted) {
     const rules = parseCampaignRules(campaign.rules)

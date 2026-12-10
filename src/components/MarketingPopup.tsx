@@ -7,7 +7,6 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useSiteSettings } from '@/context/SiteSettingsContext'
 import { EASE_OUT } from '@/lib/motion'
-import { DEFAULT_MARKETING_POPUP } from '@/lib/website/defaults'
 import { SafeImage } from '@/components/SafeImage'
 import { resolveSiteMediaUrl } from '@/lib/website/media-url'
 import {
@@ -17,23 +16,38 @@ import {
   shouldSkipMarketingPopup,
   wasMarketingPopupDismissed,
 } from '@/lib/website/marketing-popup'
+import type { MarketingPopupContent } from '@/lib/website/types'
+
+function campaignSignature(popups: MarketingPopupContent[]): string {
+  return popups
+    .map((p) => `${p.id}:${p.campaignKey}:${p.enabled}:${p.image}`)
+    .join('|')
+}
 
 /**
- * Full-viewport marketing interstitial. Shows after a configurable delay on
- * any storefront page (except checkout / order tracking) when enabled in admin.
+ * Full-viewport marketing interstitial. When several popups are enabled,
+ * visitors see them one after another (next opens after the previous closes).
  */
 export function MarketingPopup() {
   const site = useSiteSettings()
-  const popup = site.marketingPopup ?? DEFAULT_MARKETING_POPUP
+  const popups = site.marketingPopups ?? []
   const pathname = usePathname()
   const reduceMotion = useReducedMotion()
   const titleId = useId()
   const [open, setOpen] = useState(false)
+  const [active, setActive] = useState<MarketingPopupContent | null>(null)
+  /** Ids closed this page visit so the next enabled popup can follow. */
+  const [closedIds, setClosedIds] = useState<string[]>([])
 
   const dismiss = useCallback(() => {
-    markMarketingPopupDismissed(popup.campaignKey, popup.frequency)
+    if (active) {
+      markMarketingPopupDismissed(active.campaignKey, active.frequency)
+      setClosedIds((prev) =>
+        prev.includes(active.id) ? prev : [...prev, active.id],
+      )
+    }
     setOpen(false)
-  }, [popup.campaignKey, popup.frequency])
+  }, [active])
 
   // Older builds set body.overflow = 'hidden' while the popup was open and
   // could leave the storefront permanently non-scrollable. Clear on mount.
@@ -41,35 +55,41 @@ export function MarketingPopup() {
     document.body.style.removeProperty('overflow')
   }, [])
 
+  const signature = campaignSignature(popups)
+
+  // New page or campaign set → restart the sequence.
+  useEffect(() => {
+    setOpen(false)
+    setActive(null)
+    setClosedIds((prev) => (prev.length === 0 ? prev : []))
+  }, [pathname, signature])
+
   useEffect(() => {
     if (shouldSkipMarketingPopup(pathname)) {
-      setOpen(false)
-      return
-    }
-    if (!isMarketingPopupLive(popup)) {
-      setOpen(false)
-      return
-    }
-    if (wasMarketingPopupDismissed(popup.campaignKey, popup.frequency)) {
+      setActive(null)
       setOpen(false)
       return
     }
 
-    const delayMs = Math.max(0, popup.delaySeconds) * 1000
+    const next =
+      popups.find(
+        (popup) =>
+          !closedIds.includes(popup.id) &&
+          isMarketingPopupLive(popup) &&
+          !wasMarketingPopupDismissed(popup.campaignKey, popup.frequency),
+      ) ?? null
+
+    if (!next) {
+      setActive(null)
+      setOpen(false)
+      return
+    }
+
+    setActive(next)
+    const delayMs = Math.max(0, next.delaySeconds) * 1000
     const timer = window.setTimeout(() => setOpen(true), delayMs)
     return () => window.clearTimeout(timer)
-    // Depend on primitive fields — a new `popup` object identity must not
-    // retrigger the timer and re-open after dismiss.
-  }, [
-    pathname,
-    popup.enabled,
-    popup.image,
-    popup.startsAt,
-    popup.endsAt,
-    popup.delaySeconds,
-    popup.campaignKey,
-    popup.frequency,
-  ])
+  }, [pathname, signature, closedIds, popups])
 
   useEffect(() => {
     if (!open) return
@@ -81,17 +101,17 @@ export function MarketingPopup() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, dismiss])
 
-  const imageUrl = resolveSiteMediaUrl(popup.image, '')
-  if (!imageUrl) return null
+  const imageUrl = active ? resolveSiteMediaUrl(active.image, '') : ''
+  if (!active || !imageUrl) return null
 
-  const href = normalizeSiteHref(popup.href)
+  const href = normalizeSiteHref(active.href)
   const isExternal =
     href.startsWith('http://') || href.startsWith('https://')
 
   const creative = (
     <SafeImage
       src={imageUrl}
-      alt={popup.alt || 'Special offer'}
+      alt={active.alt || 'Special offer'}
       maxWidth={1200}
       className="max-h-[min(78vh,720px)] w-full object-contain"
       draggable={false}
@@ -102,7 +122,7 @@ export function MarketingPopup() {
     <AnimatePresence>
       {open ? (
         <motion.div
-          key="marketing-popup"
+          key={`marketing-popup-${active.id}`}
           className="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
@@ -123,7 +143,7 @@ export function MarketingPopup() {
             transition={{ duration: 0.28, ease: EASE_OUT }}
           >
             <h2 id={titleId} className="sr-only">
-              {popup.alt || 'Special offer'}
+              {active.alt || 'Special offer'}
             </h2>
 
             <button

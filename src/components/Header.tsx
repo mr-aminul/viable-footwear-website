@@ -83,15 +83,42 @@ export function Header({
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  const announcementCopies = announcement
+    ? Array.from({ length: 8 }, (_, i) => (
+        <span
+          key={i}
+          className="inline-flex shrink-0 items-center gap-8 px-4"
+        >
+          <span>{announcement}</span>
+          <span aria-hidden className="text-white/35">
+            ·
+          </span>
+        </span>
+      ))
+    : null
+
   return (
     <>
+      <div className="sticky top-0 z-50">
       {announcement ? (
-        <div className="bg-navy px-4 py-2 text-center text-[12px] font-medium tracking-wide text-white md:text-[13px]">
-          {announcement}
+        <div
+          className="overflow-hidden bg-navy py-2 text-[12px] font-medium tracking-wide text-white md:text-[13px]"
+          role="status"
+        >
+          {/* Screen readers get one clean line; visual track is duplicated for the loop. */}
+          <p className="sr-only">{announcement}</p>
+          {reduceMotion ? (
+            <p className="px-4 text-center">{announcement}</p>
+          ) : (
+            <div className="announcement-marquee-track" aria-hidden>
+              <div className="flex shrink-0">{announcementCopies}</div>
+              <div className="flex shrink-0">{announcementCopies}</div>
+            </div>
+          )}
         </div>
       ) : null}
       <header
-        className={`sticky top-0 z-50 border-b transition-all duration-300 ${scrolled
+        className={`border-b transition-all duration-300 ${scrolled
           ? 'border-navy/15 bg-paper/90 shadow-soft backdrop-blur-md'
           : 'border-navy/10 bg-paper/95'
           }`}
@@ -181,6 +208,7 @@ export function Header({
           </div>
         </div>
       </header>
+      </div>
 
       <AnimatePresence>
         {open && (

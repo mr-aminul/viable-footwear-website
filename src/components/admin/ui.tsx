@@ -1,6 +1,27 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Info } from 'lucide-react'
+
+/** Compact help — hover/focus for the tip (no always-on subtext). */
+export function FieldInfo({ text }: { text: string }) {
+  return (
+    <span className="group relative inline-flex align-middle">
+      <button
+        type="button"
+        className="inline-flex h-4 w-4 items-center justify-center rounded-full text-mute transition hover:text-navy focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+        aria-label={text}
+      >
+        <Info size={13} strokeWidth={2.25} aria-hidden />
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-[calc(100%+0.4rem)] left-1/2 z-30 w-max max-w-[16rem] -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-left text-[11px] font-medium normal-case leading-snug tracking-normal text-white opacity-0 shadow-lift transition group-hover:opacity-100 group-focus-within:opacity-100"
+      >
+        {text}
+      </span>
+    </span>
+  )
+}
 
 export function AdminPageHeader({
   title,
@@ -83,21 +104,28 @@ export function Field({
   name,
   children,
   hint,
+  info,
 }: {
   label: string
   name?: string
   children: ReactNode
+  /** Legacy always-visible help — prefer `info` on denser screens. */
   hint?: string
+  /** Shown beside the label behind an info icon. */
+  info?: string
 }) {
   return (
-    <label className="block">
-      <span className="text-[12px] font-semibold uppercase tracking-wider text-mute">
-        {label}
-      </span>
-      <div className="mt-1.5">{children}</div>
+    <div className="block">
+      <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider text-mute">
+        <span>{label}</span>
+        {info ? <FieldInfo text={info} /> : null}
+      </div>
+      <label className="mt-1.5 block">
+        {children}
+        {name ? <span className="sr-only">{name}</span> : null}
+      </label>
       {hint ? <p className="mt-1 text-[12px] text-mute">{hint}</p> : null}
-      {name ? <span className="sr-only">{name}</span> : null}
-    </label>
+    </div>
   )
 }
 

@@ -5,6 +5,7 @@ import {
   MARKETING_POPUP_DELAY_MAX,
   MARKETING_POPUP_DELAY_MIN,
   MAX_HERO_SLIDES,
+  MAX_MARKETING_POPUPS,
   type SitePageKey,
 } from '@/lib/website/constants'
 import {
@@ -12,6 +13,7 @@ import {
   DEFAULT_HOME_CONTENT,
   DEFAULT_HOME_SECTIONS,
   DEFAULT_MARKETING_POPUP,
+  DEFAULT_MARKETING_POPUPS,
   DEFAULT_SITE_CONTENT,
 } from '@/lib/website/defaults'
 import { normalizeSiteHref } from '@/lib/website/marketing-popup'
@@ -290,7 +292,10 @@ function asPopupFrequency(
   return fallback
 }
 
-export function mergeMarketingPopup(raw: unknown): MarketingPopupContent {
+export function mergeMarketingPopup(
+  raw: unknown,
+  fallbackId = DEFAULT_MARKETING_POPUP.id,
+): MarketingPopupContent {
   const d = DEFAULT_MARKETING_POPUP
   const row = asRecord(raw)
   const delay = Math.min(
@@ -304,6 +309,7 @@ export function mergeMarketingPopup(raw: unknown): MarketingPopupContent {
   )
 
   return {
+    id: asString(row.id, fallbackId) || fallbackId,
     enabled: asBoolean(row.enabled, d.enabled),
     image: asString(row.image, d.image),
     alt: asString(row.alt, d.alt),
@@ -314,6 +320,34 @@ export function mergeMarketingPopup(raw: unknown): MarketingPopupContent {
     frequency: asPopupFrequency(row.frequency, d.frequency),
     campaignKey: asString(row.campaignKey, d.campaignKey) || d.campaignKey,
   }
+}
+
+/**
+ * Prefer `marketingPopups` array; migrate legacy single `marketingPopup` object.
+ */
+export function mergeMarketingPopups(raw: unknown, legacySingle?: unknown): MarketingPopupContent[] {
+  if (Array.isArray(raw)) {
+    const seen = new Set<string>()
+    const list: MarketingPopupContent[] = []
+    for (let index = 0; index < raw.length; index++) {
+      if (list.length >= MAX_MARKETING_POPUPS) break
+      const popup = mergeMarketingPopup(raw[index], `popup-${index + 1}`)
+      let id = popup.id
+      if (seen.has(id)) {
+        id = `${id}-${index + 1}`
+      }
+      seen.add(id)
+      list.push({ ...popup, id })
+    }
+    return list
+  }
+
+  // Legacy single-object shape stored before multi-popup support.
+  if (legacySingle && typeof legacySingle === 'object' && !Array.isArray(legacySingle)) {
+    return [mergeMarketingPopup(legacySingle, 'legacy')]
+  }
+
+  return [...DEFAULT_MARKETING_POPUPS]
 }
 
 export function mergeSiteContent(raw: unknown): SiteContent {
@@ -362,7 +396,7 @@ export function mergeSiteContent(raw: unknown): SiteContent {
       ),
     },
     sizeChartImage: asString(root.sizeChartImage, d.sizeChartImage),
-    marketingPopup: mergeMarketingPopup(root.marketingPopup),
+    marketingPopups: mergeMarketingPopups(root.marketingPopups, root.marketingPopup),
   }
 }
 

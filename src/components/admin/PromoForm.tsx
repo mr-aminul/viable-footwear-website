@@ -1,16 +1,19 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition, type ReactNode } from 'react'
+import { Banknote, Percent } from 'lucide-react'
 import { AdminActionButton } from '@/components/admin/AdminActionButton'
+import { AdminDateTimePicker } from '@/components/admin/AdminDateTimePicker'
 import { PromoProductPicker } from '@/components/admin/PromoProductPicker'
 import { useUnsavedChanges } from '@/components/admin/unsaved-changes'
 import {
   Field,
+  FieldInfo,
   FormError,
-  FormSuccess,
   softFieldClassName,
 } from '@/components/admin/ui'
+import { showToast } from '@/components/ToastHost'
 import type { RelatedPickerProduct } from '@/lib/catalog/queries'
 import { offerPromoPath } from '@/lib/offers/paths'
 import {
@@ -44,6 +47,26 @@ function toDatetimeLocal(iso: string | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+function Section({
+  title,
+  info,
+  children,
+}: {
+  title: string
+  info?: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-cloud bg-white p-5 sm:p-6">
+      <div className="mb-4 flex items-center gap-1.5">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        {info ? <FieldInfo text={info} /> : null}
+      </div>
+      {children}
+    </section>
+  )
+}
+
 export function PromoForm({
   catalog,
   initial,
@@ -54,7 +77,6 @@ export function PromoForm({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
   const [title, setTitle] = useState(initial?.title ?? '')
   const [code, setCode] = useState(initial?.code ?? '')
@@ -118,7 +140,6 @@ export function PromoForm({
 
   const performSave = async (): Promise<boolean> => {
     setError(null)
-    setSuccess(null)
     const fd = new FormData()
     fd.set('title', title)
     fd.set('code', normalizePromoCode(code))
@@ -147,7 +168,7 @@ export function PromoForm({
       return false
     }
     setSavedSnapshot(JSON.stringify(draft))
-    setSuccess('Saved.')
+    showToast({ title: 'Saved.', tone: 'success' })
     if (!isEdit && result.data?.id) {
       router.push(offerPromoPath(result.data.id))
       router.refresh()
@@ -165,167 +186,260 @@ export function PromoForm({
     })
   }
 
+  const summaryParts = [
+    code.trim() ? code.trim().toUpperCase() : null,
+    discountType === 'percent'
+      ? `${discountValue || '0'}% off`
+      : `৳${discountValue || '0'} off`,
+    appliesToAll
+      ? 'All products'
+      : `${productIds.length} product${productIds.length === 1 ? '' : 's'}`,
+    neverExpires ? 'No end date' : endsAt ? 'Ends set' : 'End date missing',
+  ].filter(Boolean)
+
   return (
-    <div className="mt-8 space-y-8">
-      <div className="max-w-xl space-y-4">
-        <Field label="Title">
-          <input
-            className={softFieldClassName}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder="Spring launch sale"
+    <div className="mt-6 space-y-5">
+      {/* Sticky status + save — always visible */}
+      <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cloud bg-white px-4 py-3 sm:px-5">
+        <p className="min-w-0 truncate text-[13px] text-mute">
+          {summaryParts.join(' · ')}
+        </p>
+        <div className="flex items-center gap-2">
+          {isDirty ? (
+            <span className="hidden text-[12px] text-mute sm:inline">
+              Unsaved
+            </span>
+          ) : null}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={active}
+            aria-label={active ? 'Promo is live' : 'Promo is off'}
             disabled={pending}
-          />
-        </Field>
-
-        <Field label="Promo code" hint="Customers enter this at checkout.">
-          <input
-            className={softFieldClassName}
-            value={code}
-            onChange={(e) => setCode(e.target.value.toUpperCase())}
-            placeholder="SPRING20"
-            disabled={pending}
-            autoCapitalize="characters"
-          />
-        </Field>
-
-        <Field label="Description" hint="Optional — for your team.">
-          <textarea
-            className={`${softFieldClassName} min-h-[5rem] resize-y`}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="20% off selected styles for launch week"
-            disabled={pending}
-          />
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Discount type">
-            <select
-              className={softFieldClassName}
-              value={discountType}
-              onChange={(e) =>
-                setDiscountType(e.target.value as PromoDiscountType)
-              }
-              disabled={pending}
-            >
-              <option value="percent">Percent discount</option>
-              <option value="flat">Flat discount (৳)</option>
-            </select>
-          </Field>
-          <Field
-            label={discountType === 'percent' ? 'Percent off' : 'Amount (৳)'}
+            onClick={() => setActive((v) => !v)}
+            className={[
+              'inline-flex items-center gap-2.5 rounded-full border bg-white px-3 py-2 text-[12px] font-medium disabled:opacity-60',
+              active ? 'border-emerald-500 text-ink' : 'border-cloud text-ink',
+            ].join(' ')}
           >
-            <input
-              className={softFieldClassName}
-              value={discountValue}
-              onChange={(e) => setDiscountValue(e.target.value)}
-              inputMode="decimal"
-              disabled={pending}
-            />
-          </Field>
+            <span className={active ? 'text-emerald-700' : 'text-mute'}>
+              {active ? 'Live' : 'Off'}
+            </span>
+            <span
+              className={[
+                'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200',
+                active ? 'bg-emerald-600' : 'bg-cloud',
+              ].join(' ')}
+            >
+              <span
+                className={[
+                  'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200',
+                  active ? 'translate-x-5' : 'translate-x-0',
+                ].join(' ')}
+              />
+            </span>
+          </button>
+          <AdminActionButton
+            type="button"
+            disabled={pending || !isDirty}
+            onClick={save}
+          >
+            {pending
+              ? 'Saving…'
+              : isEdit
+                ? 'Save promo'
+                : 'Create promo'}
+          </AdminActionButton>
         </div>
-
-        <Field label="Active">
-          <label className="mt-2 flex items-center gap-2 text-[14px] text-ink">
-            <input
-              type="checkbox"
-              checked={active}
-              onChange={(e) => setActive(e.target.checked)}
-              disabled={pending}
-            />
-            Promo is live
-          </label>
-        </Field>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Starts" hint="Optional">
-            <input
-              type="datetime-local"
-              className={softFieldClassName}
-              value={startsAt}
-              onChange={(e) => setStartsAt(e.target.value)}
-              disabled={pending}
-            />
-          </Field>
-          <Field label="Ends" hint={neverExpires ? 'Never expires' : 'Optional'}>
-            <input
-              type="datetime-local"
-              className={softFieldClassName}
-              value={neverExpires ? '' : endsAt}
-              onChange={(e) => {
-                setNeverExpires(false)
-                setEndsAt(e.target.value)
-              }}
-              disabled={pending || neverExpires}
-            />
-          </Field>
-        </div>
-
-        <label className="flex items-center gap-2 text-[14px] text-ink">
-          <input
-            type="checkbox"
-            checked={neverExpires}
-            onChange={(e) => {
-              const next = e.target.checked
-              setNeverExpires(next)
-              if (next) setEndsAt('')
-            }}
-            disabled={pending}
-          />
-          Never expire
-        </label>
       </div>
 
-      <div>
-        <h2 className="text-[15px] font-semibold text-ink">
-          Applicable products
-        </h2>
-        <p className="mt-1 text-[13px] text-mute">
-          Discount is calculated only on matching items in the bag. “All
-          products” stays in sync with the live catalog — new and removed
-          products are included or excluded automatically.
-        </p>
+      <FormError message={error} />
 
-        <fieldset className="mt-4 space-y-3" disabled={pending}>
-          <legend className="sr-only">Product scope</legend>
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-ink/[0.045] px-4 py-3.5 transition hover:bg-ink/[0.07] has-[:checked]:bg-navy/5">
-            <input
-              type="radio"
-              name="product_scope"
-              className="mt-0.5"
-              checked={appliesToAll}
-              onChange={() => setAppliesToAll(true)}
-            />
-            <span>
-              <span className="block text-[14px] font-semibold text-ink">
-                All products
-              </span>
-              <span className="mt-0.5 block text-[13px] text-mute">
-                Applies to every product on the site, including ones added
-                after this promo is saved.
-              </span>
-            </span>
-          </label>
-          <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-ink/[0.045] px-4 py-3.5 transition hover:bg-ink/[0.07] has-[:checked]:bg-navy/5">
-            <input
-              type="radio"
-              name="product_scope"
-              className="mt-0.5"
-              checked={!appliesToAll}
-              onChange={() => setAppliesToAll(false)}
-            />
-            <span>
-              <span className="block text-[14px] font-semibold text-ink">
-                Selected products
-              </span>
-              <span className="mt-0.5 block text-[13px] text-mute">
-                Only the products you pick below. New products are not included
-                until you add them here.
-              </span>
-            </span>
-          </label>
-        </fieldset>
+      {/* At-a-glance: two columns on wide screens */}
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Section title="Basics">
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Title">
+                <input
+                  className={softFieldClassName}
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="Spring launch sale"
+                  disabled={pending}
+                />
+              </Field>
+              <Field
+                label="Promo code"
+                info="Customers type this at checkout."
+              >
+                <input
+                  className={`${softFieldClassName} font-semibold tracking-wide`}
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  placeholder="SPRING20"
+                  disabled={pending}
+                  autoCapitalize="characters"
+                />
+              </Field>
+            </div>
+            <Field label="Notes" info="Internal only — customers never see this.">
+              <textarea
+                className={`${softFieldClassName} min-h-[4.5rem] resize-y`}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="16% off website and shop for Bijoy"
+                disabled={pending}
+              />
+            </Field>
+          </div>
+        </Section>
+
+        <Section title="Discount & schedule">
+          <div className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Type">
+                <div
+                  className="flex overflow-hidden rounded-2xl bg-ink/[0.045] p-1"
+                  role="group"
+                  aria-label="Discount type"
+                >
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setDiscountType('percent')}
+                    className={[
+                      'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition',
+                      discountType === 'percent'
+                        ? 'bg-navy text-white'
+                        : 'text-mute hover:text-ink',
+                    ].join(' ')}
+                  >
+                    <Percent size={16} strokeWidth={2.25} aria-hidden />
+                    Percent
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pending}
+                    onClick={() => setDiscountType('flat')}
+                    className={[
+                      'inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition',
+                      discountType === 'flat'
+                        ? 'bg-navy text-white'
+                        : 'text-mute hover:text-ink',
+                    ].join(' ')}
+                  >
+                    <Banknote size={16} strokeWidth={2.25} aria-hidden />
+                    Flat ৳
+                  </button>
+                </div>
+              </Field>
+              <Field
+                label={discountType === 'percent' ? 'Percent' : 'Amount (৳)'}
+              >
+                <input
+                  className={softFieldClassName}
+                  value={discountValue}
+                  onChange={(e) => setDiscountValue(e.target.value)}
+                  inputMode="decimal"
+                  disabled={pending}
+                />
+              </Field>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Starts">
+                <AdminDateTimePicker
+                  value={startsAt}
+                  onChange={setStartsAt}
+                  disabled={pending}
+                  placeholder="No start date"
+                />
+              </Field>
+              <Field label="Ends">
+                {neverExpires ? (
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`${softFieldClassName} flex flex-1 items-center text-mute`}
+                    >
+                      Never expires
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-full border border-cloud bg-white px-3 py-2 text-[12px] font-semibold text-ink transition hover:border-navy/30"
+                      onClick={() => setNeverExpires(false)}
+                      disabled={pending}
+                    >
+                      Set date
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <AdminDateTimePicker
+                      value={endsAt}
+                      onChange={setEndsAt}
+                      disabled={pending}
+                      placeholder="Pick end date"
+                    />
+                    <button
+                      type="button"
+                      className="text-[12px] font-semibold text-navy hover:underline"
+                      onClick={() => {
+                        setNeverExpires(true)
+                        setEndsAt('')
+                      }}
+                      disabled={pending}
+                    >
+                      Never expire instead
+                    </button>
+                  </div>
+                )}
+              </Field>
+            </div>
+          </div>
+        </Section>
+      </div>
+
+      <Section
+        title="Applies to"
+        info="Discount only counts on matching items in the cart. All products includes anything added later."
+      >
+        <div
+          className="grid gap-2 sm:grid-cols-2"
+          role="radiogroup"
+          aria-label="Product scope"
+        >
+          <button
+            type="button"
+            role="radio"
+            aria-checked={appliesToAll}
+            disabled={pending}
+            onClick={() => setAppliesToAll(true)}
+            className={[
+              'rounded-2xl px-4 py-3 text-[14px] font-semibold transition',
+              appliesToAll
+                ? 'bg-navy text-white'
+                : 'bg-white text-ink ring-1 ring-cloud hover:ring-navy/25',
+            ].join(' ')}
+          >
+            All products
+          </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!appliesToAll}
+            disabled={pending}
+            onClick={() => setAppliesToAll(false)}
+            className={[
+              'rounded-2xl px-4 py-3 text-[14px] font-semibold transition',
+              !appliesToAll
+                ? 'bg-navy text-white'
+                : 'bg-white text-ink ring-1 ring-cloud hover:ring-navy/25',
+            ].join(' ')}
+          >
+            Selected products
+          </button>
+        </div>
 
         {!appliesToAll ? (
           <div className="mt-4">
@@ -337,19 +451,7 @@ export function PromoForm({
             />
           </div>
         ) : null}
-      </div>
-
-      <div className="max-w-xl space-y-4">
-        <FormError message={error} />
-        <FormSuccess message={success} />
-        <AdminActionButton type="button" disabled={pending} onClick={save}>
-          {pending
-            ? 'Saving…'
-            : isEdit
-              ? 'Save promo code'
-              : 'Create promo code'}
-        </AdminActionButton>
-      </div>
+      </Section>
     </div>
   )
 }

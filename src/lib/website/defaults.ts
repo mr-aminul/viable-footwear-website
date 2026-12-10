@@ -8,6 +8,7 @@ import type {
 } from '@/lib/website/types'
 
 export const DEFAULT_MARKETING_POPUP: MarketingPopupContent = {
+  id: 'default',
   enabled: false,
   image: '',
   alt: 'Special offer',
@@ -18,6 +19,9 @@ export const DEFAULT_MARKETING_POPUP: MarketingPopupContent = {
   frequency: 'once',
   campaignKey: 'default',
 }
+
+/** Empty list until an admin adds campaigns. */
+export const DEFAULT_MARKETING_POPUPS: MarketingPopupContent[] = []
 
 export const DEFAULT_HOME_SECTIONS: HomePageContent['sections'] = {
   hero: true,
@@ -175,5 +179,5 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     authenticText: 'Genuine footwear imported directly from China',
   },
   sizeChartImage: '',
-  marketingPopup: { ...DEFAULT_MARKETING_POPUP },
+  marketingPopups: [...DEFAULT_MARKETING_POPUPS],
 }

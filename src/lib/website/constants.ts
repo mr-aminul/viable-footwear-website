@@ -14,6 +14,9 @@ export const DEFAULT_MARKETING_POPUP_DELAY_SECONDS = 3
 export const MARKETING_POPUP_DELAY_MIN = 0
 export const MARKETING_POPUP_DELAY_MAX = 60
 
+/** Max concurrent marketing popup campaigns in site settings. */
+export const MAX_MARKETING_POPUPS = 10
+
 export const SITE_MEDIA_BUCKET = 'site-media'
 
 /** Site CMS images (hero stills, promos) — hard cap before WebP optimize. */

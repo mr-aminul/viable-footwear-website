@@ -1,22 +1,26 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useState, useTransition } from 'react'
+import { useMemo, useState, useTransition, type ReactNode } from 'react'
+import { Banknote, Percent, Truck } from 'lucide-react'
 import { AdminActionButton } from '@/components/admin/AdminActionButton'
+import { AdminDateTimePicker } from '@/components/admin/AdminDateTimePicker'
 import { PathaoCityMultiSelect } from '@/components/admin/PathaoCityMultiSelect'
 import { useUnsavedChanges } from '@/components/admin/unsaved-changes'
 import {
   Field,
+  FieldInfo,
   FormError,
-  FormSuccess,
   softFieldClassName,
 } from '@/components/admin/ui'
+import { showToast } from '@/components/ToastHost'
 import {
   createCampaign,
   updateCampaign,
 } from '@/lib/campaigns/actions'
 import {
   parseCampaignRules,
+  ruleTypeLabel,
   type CampaignRuleType,
 } from '@/lib/campaigns/rules'
 import { offerDeliveryPath } from '@/lib/offers/paths'
@@ -25,7 +29,6 @@ import type { Json } from '@/lib/db/database.types'
 type CampaignFormValues = {
   id?: string
   name: string
-  priority: number
   active: boolean
   starts_at: string
   ends_at: string
@@ -40,20 +43,63 @@ function toDatetimeLocal(iso: string | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+function Section({
+  title,
+  info,
+  children,
+}: {
+  title: string
+  info?: string
+  children: ReactNode
+}) {
+  return (
+    <section className="rounded-2xl border border-cloud bg-white p-5 sm:p-6">
+      <div className="mb-4 flex items-center gap-1.5">
+        <h2 className="text-[15px] font-semibold text-ink">{title}</h2>
+        {info ? <FieldInfo text={info} /> : null}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+const RULE_OPTIONS: Array<{
+  value: CampaignRuleType
+  label: string
+  icon: typeof Truck
+}> = [
+  {
+    value: 'free_shipping_min_subtotal',
+    label: 'Free shipping',
+    icon: Truck,
+  },
+  {
+    value: 'delivery_percent_off',
+    label: 'Percent off',
+    icon: Percent,
+  },
+  {
+    value: 'delivery_fixed',
+    label: 'Fixed fee',
+    icon: Banknote,
+  },
+]
+
 export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
   const router = useRouter()
   const parsed = initial ? parseCampaignRules(initial.rules) : null
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState<string | null>(null)
 
   const [name, setName] = useState(initial?.name ?? '')
-  const [priority, setPriority] = useState(String(initial?.priority ?? 10))
   const [active, setActive] = useState(initial?.active ?? true)
   const [startsAt, setStartsAt] = useState(
     toDatetimeLocal(initial?.starts_at || null),
   )
   const [endsAt, setEndsAt] = useState(toDatetimeLocal(initial?.ends_at || null))
+  const [neverExpires, setNeverExpires] = useState(
+    () => !initial?.ends_at,
+  )
   const [ruleType, setRuleType] = useState<CampaignRuleType>(
     parsed?.type ?? 'free_shipping_min_subtotal',
   )
@@ -78,10 +124,10 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
   const draft = useMemo(
     () => ({
       name,
-      priority,
       active,
       startsAt,
       endsAt,
+      neverExpires,
       ruleType,
       minSubtotal,
       percentOff,
@@ -91,10 +137,10 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
     }),
     [
       name,
-      priority,
       active,
       startsAt,
       endsAt,
+      neverExpires,
       ruleType,
       minSubtotal,
       percentOff,
@@ -107,10 +153,10 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
   const [savedSnapshot, setSavedSnapshot] = useState(() =>
     JSON.stringify({
       name: initial?.name ?? '',
-      priority: String(initial?.priority ?? 10),
       active: initial?.active ?? true,
       startsAt: toDatetimeLocal(initial?.starts_at || null),
       endsAt: toDatetimeLocal(initial?.ends_at || null),
+      neverExpires: !initial?.ends_at,
       ruleType: parsed?.type ?? 'free_shipping_min_subtotal',
       minSubtotal: String(parsed?.min_subtotal ?? 3000),
       percentOff: String(parsed?.percent_off ?? 50),
@@ -123,13 +169,13 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
 
   const performSave = async (): Promise<boolean> => {
     setError(null)
-    setSuccess(null)
     const fd = new FormData()
     fd.set('name', name)
-    fd.set('priority', priority)
     if (active) fd.set('active', 'on')
     if (startsAt) fd.set('starts_at', new Date(startsAt).toISOString())
-    if (endsAt) fd.set('ends_at', new Date(endsAt).toISOString())
+    if (!neverExpires && endsAt) {
+      fd.set('ends_at', new Date(endsAt).toISOString())
+    }
     fd.set('rule_type', ruleType)
     fd.set('min_subtotal', minSubtotal)
     fd.set('percent_off', percentOff)
@@ -145,7 +191,7 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
       return false
     }
     setSavedSnapshot(JSON.stringify(draft))
-    setSuccess('Saved.')
+    showToast({ title: 'Saved.', tone: 'success' })
     if (!isEdit && result.data?.id) {
       router.push(offerDeliveryPath(result.data.id))
       router.refresh()
@@ -163,152 +209,249 @@ export function CampaignForm({ initial }: { initial?: CampaignFormValues }) {
     })
   }
 
+  const ruleDetail =
+    ruleType === 'free_shipping_min_subtotal'
+      ? `Free over ৳${minSubtotal || '0'}`
+      : ruleType === 'delivery_percent_off'
+        ? `${percentOff || '0'}% off delivery`
+        : `৳${fixedDelivery || '0'} delivery`
+
+  const summaryParts = [
+    name.trim() || null,
+    ruleDetail,
+    neverExpires ? 'No end date' : endsAt ? 'Ends set' : 'End date missing',
+  ].filter(Boolean)
+
   return (
-    <div className="mt-8 max-w-xl space-y-4">
-      <Field
-        label="Name"
-        hint="Shown on the storefront top ribbon (plus WhatsApp). Highest priority live campaign wins."
-      >
-        <input
-          className={softFieldClassName}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Free delivery over ৳3,000"
-          disabled={pending}
-        />
-      </Field>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Priority" hint="Higher wins when multiple match.">
-          <input
-            className={softFieldClassName}
-            value={priority}
-            onChange={(e) => setPriority(e.target.value)}
-            inputMode="numeric"
+    <div className="mt-6 space-y-5">
+      <div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-cloud bg-white px-4 py-3 sm:px-5">
+        <p className="min-w-0 truncate text-[13px] text-mute">
+          {summaryParts.join(' · ')}
+        </p>
+        <div className="flex items-center gap-2">
+          {isDirty ? (
+            <span className="hidden text-[12px] text-mute sm:inline">
+              Unsaved
+            </span>
+          ) : null}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={active}
+            aria-label={active ? 'Offer is live' : 'Offer is off'}
             disabled={pending}
-          />
-        </Field>
-        <Field label="Active">
-          <label className="mt-2 flex items-center gap-2 text-[14px] text-ink">
-            <input
-              type="checkbox"
-              checked={active}
-              onChange={(e) => setActive(e.target.checked)}
-              disabled={pending}
-            />
-            Offer is live
-          </label>
-        </Field>
+            onClick={() => setActive((v) => !v)}
+            className={[
+              'inline-flex items-center gap-2.5 rounded-full border bg-white px-3 py-2 text-[12px] font-medium disabled:opacity-60',
+              active ? 'border-emerald-500 text-ink' : 'border-cloud text-ink',
+            ].join(' ')}
+          >
+            <span className={active ? 'text-emerald-700' : 'text-mute'}>
+              {active ? 'Live' : 'Off'}
+            </span>
+            <span
+              className={[
+                'relative h-6 w-11 shrink-0 rounded-full transition-colors duration-200',
+                active ? 'bg-emerald-600' : 'bg-cloud',
+              ].join(' ')}
+            >
+              <span
+                className={[
+                  'absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200',
+                  active ? 'translate-x-5' : 'translate-x-0',
+                ].join(' ')}
+              />
+            </span>
+          </button>
+          <AdminActionButton
+            type="button"
+            disabled={pending || !isDirty}
+            onClick={save}
+          >
+            {pending
+              ? 'Saving…'
+              : isEdit
+                ? 'Save offer'
+                : 'Create offer'}
+          </AdminActionButton>
+        </div>
       </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Starts" hint="Optional">
-          <input
-            type="datetime-local"
-            className={softFieldClassName}
-            value={startsAt}
-            onChange={(e) => setStartsAt(e.target.value)}
-            disabled={pending}
-          />
-        </Field>
-        <Field label="Ends" hint="Optional">
-          <input
-            type="datetime-local"
-            className={softFieldClassName}
-            value={endsAt}
-            onChange={(e) => setEndsAt(e.target.value)}
-            disabled={pending}
-          />
-        </Field>
-      </div>
-
-      <Field
-        label="Rule type"
-        hint="Delivery offers always apply to the full bag — any live products on the site. New products are included automatically."
-      >
-        <select
-          className={softFieldClassName}
-          value={ruleType}
-          onChange={(e) => setRuleType(e.target.value as CampaignRuleType)}
-          disabled={pending}
-        >
-          <option value="free_shipping_min_subtotal">
-            Free shipping over amount
-          </option>
-          <option value="delivery_percent_off">Percent off delivery</option>
-          <option value="delivery_fixed">Fixed delivery charge</option>
-        </select>
-      </Field>
-
-      {ruleType === 'free_shipping_min_subtotal' ? (
-        <Field label="Min subtotal (৳)">
-          <input
-            className={softFieldClassName}
-            value={minSubtotal}
-            onChange={(e) => setMinSubtotal(e.target.value)}
-            inputMode="numeric"
-            disabled={pending}
-          />
-        </Field>
-      ) : null}
-
-      {ruleType === 'delivery_percent_off' ? (
-        <Field label="Percent off delivery">
-          <input
-            className={softFieldClassName}
-            value={percentOff}
-            onChange={(e) => setPercentOff(e.target.value)}
-            inputMode="numeric"
-            disabled={pending}
-          />
-        </Field>
-      ) : null}
-
-      {ruleType === 'delivery_fixed' ? (
-        <Field label="Fixed delivery (৳)" hint="Before COD fee inflate.">
-          <input
-            className={softFieldClassName}
-            value={fixedDelivery}
-            onChange={(e) => setFixedDelivery(e.target.value)}
-            inputMode="numeric"
-            disabled={pending}
-          />
-        </Field>
-      ) : null}
-
-      <Field
-        label="Cities allow"
-        hint="Optional — leave empty to apply in all Pathao cities."
-      >
-        <PathaoCityMultiSelect
-          selectedIds={cityAllow}
-          onChange={setCityAllow}
-          disabled={pending}
-          placeholder="All cities"
-        />
-      </Field>
-      <Field
-        label="Cities deny"
-        hint="Optional — block these cities even when allow is empty."
-      >
-        <PathaoCityMultiSelect
-          selectedIds={cityDeny}
-          onChange={setCityDeny}
-          disabled={pending}
-          placeholder="None blocked"
-        />
-      </Field>
 
       <FormError message={error} />
-      <FormSuccess message={success} />
 
-      <AdminActionButton type="button" disabled={pending} onClick={save}>
-        {pending
-          ? 'Saving…'
-          : isEdit
-            ? 'Save delivery offer'
-            : 'Create delivery offer'}
-      </AdminActionButton>
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Section title="Basics">
+          <div className="space-y-4">
+            <Field
+              label="Name"
+              info="Shows on the sliding banner at the top of the website, and on WhatsApp."
+            >
+              <input
+                className={softFieldClassName}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Free delivery over ৳3,000"
+                disabled={pending}
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Starts">
+                <AdminDateTimePicker
+                  value={startsAt}
+                  onChange={setStartsAt}
+                  disabled={pending}
+                  placeholder="No start date"
+                />
+              </Field>
+              <Field label="Ends">
+                {neverExpires ? (
+                  <div className="flex items-center gap-2">
+                    <div
+                      className={`${softFieldClassName} flex flex-1 items-center text-mute`}
+                    >
+                      Never expires
+                    </div>
+                    <button
+                      type="button"
+                      className="shrink-0 rounded-full border border-cloud bg-white px-3 py-2 text-[12px] font-semibold text-ink transition hover:border-navy/30"
+                      onClick={() => setNeverExpires(false)}
+                      disabled={pending}
+                    >
+                      Set date
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <AdminDateTimePicker
+                      value={endsAt}
+                      onChange={setEndsAt}
+                      disabled={pending}
+                      placeholder="Pick end date"
+                    />
+                    <button
+                      type="button"
+                      className="text-[12px] font-semibold text-navy hover:underline"
+                      onClick={() => {
+                        setNeverExpires(true)
+                        setEndsAt('')
+                      }}
+                      disabled={pending}
+                    >
+                      Never expire instead
+                    </button>
+                  </div>
+                )}
+              </Field>
+            </div>
+          </div>
+        </Section>
+
+        <Section
+          title="Delivery rule"
+          info="Applies to the whole cart — every product on the site, including ones you add later."
+        >
+          <div className="space-y-4">
+            <Field label="Type">
+              <div
+                className="grid grid-cols-3 gap-1 rounded-2xl bg-ink/[0.045] p-1"
+                role="group"
+                aria-label="Delivery rule type"
+              >
+                {RULE_OPTIONS.map((option) => {
+                  const Icon = option.icon
+                  const selected = ruleType === option.value
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      disabled={pending}
+                      onClick={() => setRuleType(option.value)}
+                      className={[
+                        'inline-flex flex-col items-center justify-center gap-1 rounded-xl px-2 py-2.5 text-center transition',
+                        selected
+                          ? 'bg-navy text-white'
+                          : 'text-mute hover:text-ink',
+                      ].join(' ')}
+                      title={ruleTypeLabel(option.value)}
+                    >
+                      <Icon size={16} strokeWidth={2.25} aria-hidden />
+                      <span className="text-[12px] font-semibold leading-tight">
+                        {option.label}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </Field>
+
+            {ruleType === 'free_shipping_min_subtotal' ? (
+              <Field label="Min cart total (৳)">
+                <input
+                  className={softFieldClassName}
+                  value={minSubtotal}
+                  onChange={(e) => setMinSubtotal(e.target.value)}
+                  inputMode="numeric"
+                  disabled={pending}
+                />
+              </Field>
+            ) : null}
+
+            {ruleType === 'delivery_percent_off' ? (
+              <Field label="Percent off delivery">
+                <input
+                  className={softFieldClassName}
+                  value={percentOff}
+                  onChange={(e) => setPercentOff(e.target.value)}
+                  inputMode="numeric"
+                  disabled={pending}
+                />
+              </Field>
+            ) : null}
+
+            {ruleType === 'delivery_fixed' ? (
+              <Field
+                label="Fixed delivery (৳)"
+                info="Cash on delivery fee is added after this."
+              >
+                <input
+                  className={softFieldClassName}
+                  value={fixedDelivery}
+                  onChange={(e) => setFixedDelivery(e.target.value)}
+                  inputMode="numeric"
+                  disabled={pending}
+                />
+              </Field>
+            ) : null}
+          </div>
+        </Section>
+      </div>
+
+      <Section title="Cities">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Field
+            label="Allow"
+            info="Only these cities get the offer. Leave empty for everywhere."
+          >
+            <PathaoCityMultiSelect
+              selectedIds={cityAllow}
+              onChange={setCityAllow}
+              disabled={pending}
+              placeholder="All cities"
+            />
+          </Field>
+          <Field
+            label="Block"
+            info="These cities never get the offer, even if Allow is empty."
+          >
+            <PathaoCityMultiSelect
+              selectedIds={cityDeny}
+              onChange={setCityDeny}
+              disabled={pending}
+              placeholder="None blocked"
+            />
+          </Field>
+        </div>
+      </Section>
     </div>
   )
 }
