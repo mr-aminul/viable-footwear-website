@@ -17,7 +17,6 @@ export function createMarketingPopup(
   const id = newId()
   return {
     ...DEFAULT_MARKETING_POPUP,
-    id,
     campaignKey: id,
     enabled: false,
     ...overrides,
