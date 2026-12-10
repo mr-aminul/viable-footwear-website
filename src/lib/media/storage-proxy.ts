@@ -55,7 +55,7 @@ export function publicStorageUrl(
   return `${mediaBase}/${encodeURIComponent(bucket)}/${cleaned}`
 }
 
-/** Same-origin browser URL so Vercel CDN absorbs repeat traffic. */
+/** Same-origin browser URL; Caddy/CDN can cache repeat traffic. */
 export function mediaProxyPath(bucket: string, objectPath: string): string {
   return `/api/media/${encodeURIComponent(bucket)}/${encodeObjectPath(objectPath)}`
 }

@@ -3,6 +3,7 @@
 import { useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { Ban, Loader2, Trash2, Truck } from 'lucide-react'
+import { OrderBulkPrintButton } from '@/components/admin/OrderBulkPrintButton'
 import { formatPrice } from '@/lib/brand'
 import {
   cancelOrders,
@@ -235,6 +236,10 @@ export function OrdersTable({ orders }: { orders: AdminOrderListRow[] }) {
           <p className="mr-1 text-[13px] font-medium text-ink">
             {selectionCount} selected
           </p>
+          <OrderBulkPrintButton
+            orderIds={selectedOrders.map((order) => order.id)}
+            disabled={pending}
+          />
           {selectedDispatchable.length > 0 ? (
             <button
               type="button"

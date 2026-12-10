@@ -247,7 +247,7 @@ export type AdminProductView = Product & {
 
 /**
  * Active products for shop / home (optionally filtered by category slug).
- * Cached on Vercel Data Cache; purged on catalog writes via `store-catalog`.
+ * Cached via Next `unstable_cache`; purged on catalog writes via `store-catalog`.
  */
 export async function listStoreProducts(options?: {
   categorySlug?: string

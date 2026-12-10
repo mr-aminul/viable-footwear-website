@@ -21,7 +21,7 @@ let cachedHttpsAgent: https.Agent | null | undefined
 
 /**
  * Optional TLS overrides for local networks that intercept HTTPS
- * (corporate proxy / "Forward Trust" CA). Production Vercel does not need these.
+ * (corporate proxy / "Forward Trust" CA). Production Contabo does not need these.
  *
  * PATHAO_CA_FILE — path to a PEM CA to trust (relative to project root or absolute)
  * PATHAO_TLS_INSECURE=1 — disable TLS verification (local debugging only)

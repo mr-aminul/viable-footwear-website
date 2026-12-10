@@ -5,7 +5,8 @@ Next.js storefront + Admin/Manager ops for Viable (Dhaka casual footwear).
 ## Stack
 
 - **App:** Next.js 15 (App Router) + TypeScript + Tailwind v4 + Framer Motion  
-- **Host:** VPS (Caddy + systemd Next.js) with optional Cloudflare in front  
+- **Host:** Contabo VPS (Caddy + systemd Next.js) with optional Cloudflare in front — **not Vercel**  
+
 - **DB / API / Media:** VPS Postgres via PostgREST + MinIO (`s3.viable.fashion`)  
 
 Full requirements & task list: [`docs/REQUIREMENTS.md`](docs/REQUIREMENTS.md)
@@ -46,9 +47,11 @@ npm run dev
 - Storefront: http://localhost:3000  
 - Staff login: http://localhost:3000/admin/login  
 
-## Production
+## Production (Contabo VPS)
 
 Public sites: **https://viable.fashion** (+ `www`), media/API **https://s3.viable.fashion**, status **https://status.viable.fashion**.
+
+This app is **not** hosted on Vercel. Production is the Contabo box below.
 
 | | |
 |--|--|

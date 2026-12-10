@@ -1,0 +1,11 @@
+---
+description: Production is Contabo VPS only — never deploy or diagnose via Vercel
+alwaysApply: true
+---
+
+# Production host
+
+- **viable.fashion** runs on a **Contabo VPS**, not Vercel.
+- Deploy path: push `main` → SSH → `sudo bash scripts/deploy-vps.sh` under `/var/www/viable`.
+- Do **not** use `vercel deploy`, Vercel MCP promote/list_deployments, or assume a Vercel project is production.
+- Ignore leftover Vercel mentions in old docs/comments; README + `AGENTS.md` + `scripts/deploy-vps.sh` are authoritative.

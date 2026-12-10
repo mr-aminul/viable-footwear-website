@@ -1,6 +1,6 @@
 /**
  * Lightweight in-memory rate limiter for public API routes.
- * Per-instance on serverless (best-effort). Prefer Vercel WAF / Upstash later.
+ * Per-instance in-memory (best-effort on a single VPS Node process).
  */
 
 import { NextResponse } from 'next/server'

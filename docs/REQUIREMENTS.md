@@ -175,9 +175,9 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 - [x] Port Tailwind theme tokens from `src/index.css`.
 - [x] Port public routes: Home, Shop, Product, Cart, About (static data OK temporarily).
 - [x] Port Framer Motion usage without breaking reduced-motion.
-- [x] Configure `vercel.json` / Next defaults; remove SPA-only rewrite if obsolete.
-- [x] Connect GitHub repo → Vercel project; preview deploys on PR.
-- [x] Attach custom domain on Vercel; HTTPS verify.
+- [x] Configure Next defaults; remove SPA-only rewrite if obsolete.
+- [x] Connect GitHub repo → Contabo VPS deploy (`scripts/deploy-vps.sh`).
+- [x] Attach custom domain on Contabo/Caddy; HTTPS verify.
 
 #### 0.2 Database project
 - [x] Provision VPS Postgres + PostgREST.
@@ -199,7 +199,7 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 - [x] Integrations nav visible to Admin only.
 - [x] Empty dashboard home with placeholders for Sales / Logistics KPIs.
 
-**Phase 0 done when:** Domain serves Next app from Vercel; Admin can log in; Manager cannot open Integrations; catalog still readable on storefront.
+**Phase 0 done when:** Domain serves Next app from Contabo VPS; Admin can log in; Manager cannot open Integrations; catalog still readable on storefront.
 
 ---
 
@@ -348,7 +348,7 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 
 #### 4.4 Integration settings security
 - [x] Admin-only routes/UI.
-- [x] Secrets stored encrypted or in Vercel env with Admin “configured” flags—pick one approach and document.
+- [x] Secrets stored encrypted or in VPS `.env.local` with Admin “configured” flags—pick one approach and document.
 - [x] Never return raw secrets to Manager or client bundles.
 
 **Phase 4 done when:** Admin can turn on GTM/Pixel without deploy; purchase events fire; outbound webhook delivers test payload.
@@ -379,8 +379,8 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 ## 9. Cross-cutting tasks (all phases)
 
 - [ ] `.env.example` documented for every secret.
-- [ ] README: local setup (Node, Vercel link).
-- [ ] Error monitoring light-touch (Vercel logs enough for v1).
+- [ ] README: local setup (Node, Contabo deploy path).
+- [ ] Error monitoring light-touch (VPS / systemd logs enough for v1).
 - [ ] Rate-limit payment create + Pathao quote endpoints (basic).
 - [ ] BD phone + address validation helpers.
 - [ ] Currency formatting ৳ throughout.
@@ -390,7 +390,7 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 
 ## 10. Acceptance checklist (launch)
 
-- [ ] Domain on Vercel serves production Next app.
+- [ ] Domain on Contabo VPS serves production Next app.
 - [ ] Admin and Manager login; permissions match §3.
 - [ ] Catalog CRUD + media + related products work end-to-end.
 - [ ] SEO: unique product title/description; sitemap returns product URLs.
@@ -425,7 +425,7 @@ Legend: `[ ]` todo · Owner hints: Eng / Design / Ops / Content
 
 | Must-have | Phase |
 |-----------|-------|
-| Stack: GitHub → Vercel → domain + VPS Postgres/MinIO | 0 |
+| Stack: GitHub → Contabo VPS (Caddy/systemd) + Postgres/MinIO | 0 |
 | Admin vs Manager accounts | 0–1 |
 | Product/category/price/image/video/description CRUD | 1 |
 | Customizable You May Also Like | 1 |

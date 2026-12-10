@@ -1,7 +1,7 @@
 /**
  * Local-only: trust corporate HTTPS inspection CA (Forward Trust)
  * so Node fetch can reach VIABLE_API_URL / MinIO / etc.
- * No-ops when the PEM is missing (e.g. Vercel) or NODE_EXTRA_CA_CERTS is set.
+ * No-ops when the PEM is missing (e.g. production VPS) or NODE_EXTRA_CA_CERTS is set.
  */
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'

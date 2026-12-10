@@ -250,6 +250,51 @@ export async function getOrderById(
   return { ...order, items: (items as OrderItemRow[] | null) ?? [] }
 }
 
+/** Load several orders with line items, keeping the given id order. */
+export async function getOrdersByIds(
+  ids: string[],
+): Promise<OrderWithItems[]> {
+  const uniqueIds = [...new Set(ids.filter(Boolean))]
+  if (uniqueIds.length === 0) return []
+
+  const db = await createClient()
+  const { data: orders, error } = await db
+    .from('orders')
+    .select('*')
+    .in('id', uniqueIds)
+
+  if (error || !orders) {
+    console.error('[orders] by ids', error)
+    return []
+  }
+
+  const { data: items } = await db
+    .from('order_items')
+    .select('*')
+    .in('order_id', uniqueIds)
+
+  const itemsByOrder = new Map<string, OrderItemRow[]>()
+  for (const item of (items as OrderItemRow[] | null) ?? []) {
+    const list = itemsByOrder.get(item.order_id) ?? []
+    list.push(item)
+    itemsByOrder.set(item.order_id, list)
+  }
+
+  const byId = new Map(
+    orders.map((order) => [
+      order.id,
+      {
+        ...order,
+        items: itemsByOrder.get(order.id) ?? [],
+      } satisfies OrderWithItems,
+    ]),
+  )
+
+  return uniqueIds
+    .map((id) => byId.get(id))
+    .filter((order): order is OrderWithItems => Boolean(order))
+}
+
 export async function getPaymentAttemptsForOrder(
   orderId: string,
 ): Promise<PaymentAttemptRow[]> {
